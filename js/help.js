@@ -5,51 +5,62 @@
 
   const HELP = [
     ['The story', [
-      'You are Ren Adair, a student at Thistledown College. Your gran\'s old sketchbook got soaked in a glowing lab culture, and the twelve creatures you drew together came to life and ran off.',
-      'Catch them all to bring each page back. Every page you recover returns a memory of Gran. The line at the top of the screen always tells you what to do next.',
+      'You are Ren Adair, a first-year biology student at Thistledown College. A culture you were growing for class turned into twelve living creatures overnight, and they got out through the lab window.',
+      'Find them, catch them and log them before anyone gets hurt. The line at the top of the screen always says what to do next, and the Journal has the details.',
     ]],
     ['Controls', [
-      'Keyboard: arrow keys or WASD to walk. Z, Space or Enter to talk, read and confirm. X or Esc to go back. C or Tab opens the menu, J opens the journal. M turns sound on or off.',
-      'Phone or tablet: the pad on the left walks. A talks and confirms, B goes back. The ☰ button opens the menu. You can also tap buttons and the dialog box directly.',
+      'Keyboard: arrow keys or WASD to walk. Hold Shift to run. Tap a direction to turn on the spot. Z, Space or Enter to talk, read and confirm. X or Esc to go back. C or Tab opens the menu, J opens the Journal. M turns sound on or off.',
+      'Phone or tablet: the pad on the left walks. A talks and confirms, B goes back, RUN switches running on and off. The menu button is at the top right. You can also tap buttons and the text box.',
     ]],
-    ['Exploring', [
-      'Walk up to someone and press Z or A to talk. Signs, doors, benches and the Hearthstone can be read or used the same way.',
-      'Time passes as you walk, and the clock is at the top right. A full day takes about eight minutes. Townsfolk keep their own routines: they work, wander and go home at night, and what they say changes with the time and with your story.',
-      'Your dorm on campus lets you sleep until morning, evening or night. The Hearthstone in the town square heals your team and tops your Glow Jars up to 10. Glowing jars on the ground are free supplies.',
+    ['Getting around', [
+      'Thistledown has nine outdoor areas: the college, the town, a meadow, an old grove, Millbrook, the quarry road, the quarry, the lake and Lantern Hill, plus a cave. Walk off the edge of an area to go to the next one.',
+      'Walk into a door to go inside. The college, the bakery, the shop, the library, the mill and several houses all have rooms you can explore. The name of each place shows at the top left when you arrive.',
+      'Ledges can be jumped down but not climbed. Some paths are blocked until you have the right creature, so if you cannot get somewhere yet, come back later.',
+    ]],
+    ['Field abilities', [
+      'Each type of creature can clear one kind of obstacle. Gale blows away heaps of leaves. Moss grows vines across a broken bridge. Brook takes you across shallow water. Stone shifts fallen rocks. Sun burns down dry thornbushes.',
+      'Walk up to the obstacle and press A or Z. The creature only has to be on your team or in storage. In the dark of the cave, a Sun creature on your team lights the way.',
+      'Some boulders can be pushed by walking into them. If a boulder puzzle goes wrong, leave the cave and come back to reset it.',
+    ]],
+    ['Time of day', [
+      'The clock at the top right runs while you walk. A full day takes about fifteen minutes. People keep their own routines, and some creatures only come out at certain times.',
+      'Ren\'s bed in Ashcombe Hall lets you sleep until morning, evening or night, and heals the team.',
+    ]],
+    ['Duels', [
+      'Other students and locals want to battle. If one of them sees you, they walk over and the duel starts. You cannot run from a duel. Winning pays coins and gives extra XP.',
+      'Teo, the other first-year in your lab, will challenge you three times. Each time his team is stronger.',
     ]],
     ['Wild creatures', [
-      'Creatures hide in tall meadow grass, lake and stream reeds, quarry gravel and the ferns of the Old Grove. Walk through them and one may appear.',
-      'Some only come out at certain times: one loves the warm evening, one rises from the lake after dark, and one only runs at dawn. If you can\'t find something, try another time of day.',
+      'Creatures live in tall grass, reeds, ferns and quarry gravel. Walk through them and one may jump out. Some only show up at certain times of day.',
+      'A few of Ren\'s creatures have settled in one place, and the story takes you to each of them. Once you have caught one, more of its kind start turning up in the wild. Everything else you catch is up to you, but a bigger team makes the duels much easier.',
     ]],
     ['Battles', [
-      'Fight picks one of up to four moves. Glow Jar tries to catch. Team swaps who is fighting. Run tries to escape. The faster creature usually moves first.',
-      'Moves marked ▲ are strong against the wild creature, and ▼ are weak. Healing moves restore health, and boosting moves raise power or guard for the rest of the battle.',
-      'Creatures earn XP, grow levels and learn new moves. If your whole team faints, you wake up beside the Hearthstone with everyone healed.',
+      'Fight picks one of up to four moves. Bag uses a jar or food. Team swaps who is fighting. Run tries to escape from wild creatures.',
+      'Moves marked ▲ are strong against the foe, and ▼ are weak. Creatures earn XP, gain levels and learn new moves.',
+      'If your whole team is knocked out, Ren hurries back to the last place he rested and drops half his coins on the way.',
     ]],
     ['Types', [
-      'Sun beats Moss. Moss beats Brook and Stone. Brook beats Sun and Stone. Stone beats Sun and Gale. Gale beats Moss. Plain has no strengths, but nothing resists it either, so Nudge is always a safe choice.',
+      'Sun beats Moss. Moss beats Brook and Stone. Brook beats Sun and Stone. Stone beats Sun and Gale. Gale beats Moss. Plain moves hit everything for normal damage.',
       'A move that matches its user\'s own type hits 25% harder.',
     ]],
-    ['Catching', [
-      'Weaken a creature first: the lower its health, the better your chance. Rare creatures are harder to hold. The jar shakes three times, and if it holds, the creature is yours.',
-      'You get Glow Jars from Professor Varga, from friends, from hidden caches, and from the Hearthstone.',
+    ['Catching and items', [
+      'Weaken a creature first: the lower its health, the better the chance. The jar shakes three times, and if it holds, the creature is yours and goes into your log.',
+      'Specimen jars, honey buns and nutrient broth are sold at Hollis Supply. Marta\'s Bakery sells buns. Field kits in a few places heal your team, and the last one you used is where you wake up after a loss.',
+      'You can carry six creatures. Store and swap the rest at the computer in Room 214.',
     ]],
-    ['Team and Kinbook', [
-      'Up to six creatures travel with you. The rest wait in your stash, and you can swap them in from the menu. Lead goes out first.',
-      'The Kinbook shows every page of the sketchbook: what you have seen, what you have caught, and the memory each page brought back.',
-    ]],
-    ['Journal and lore', [
-      'The Journal (menu, or press J) keeps track of what you are doing. The main story is always at the top with your next step. People around town ask for help too, and those quests appear under Helping people as soon as someone mentions them.',
-      'When you load a saved game, a short "Last time..." note reminds you where you were and what you were doing.',
-      'Lore is the history of Thistledown and of Gran, hidden in signs, doors, odd objects and what people tell you. Small sparkles mark hidden places worth a closer look. Everything you find is kept under Lore in the Journal.',
+    ['Journal, log and notes', [
+      'The Journal keeps the main story at the top with your next step, and anything people have asked you to do underneath.',
+      'The Log has an entry for each creature you have seen, with what it was grown from and Ren\'s field notes once you catch it.',
+      'Notes collects everything you have read: signs, papers, things people dropped. Small glints on the ground mark them.',
+      'When you load a save, a short note reminds you where you were and what you were doing.',
     ]],
     ['Play stats', [
-      'Menu, then Stats, shows how you play: total time, each session, days played, time spent in each area, battles, catches, and where each session stopped. It stays inside your save and is never sent anywhere.',
+      'Menu, then Stats, shows total time, each session, time in each area, battles, and where each session stopped. It stays inside your save and is never sent anywhere.',
     ]],
     ['Saving', [
-      'The game saves by itself after battles, after conversations, every few steps and when you leave the page. Menu, then More, then Save now saves straight away.',
-      'Playing on Claude: your progress saves to your Claude account. Open the same game link on your phone or computer, signed in to the same account, and press Continue. If another device saves newer progress while the game is open, a message offers to load it.',
-      'Playing from the files (opening index.html): progress saves in that browser on that device only.',
+      'The game saves by itself after battles, conversations, when you change areas, every few steps and when you leave the page. Menu, then More, then Save now saves straight away.',
+      'Playing on Claude: progress saves to your Claude account. Open the same link on your phone or computer, signed in to the same account, and press Continue. If another device saves newer progress while the game is open, a message offers to load it.',
+      'Saves from the first version of Wildkin cannot be loaded, because the world is different. Start a new game.',
     ]],
   ];
 

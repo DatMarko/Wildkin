@@ -1,86 +1,73 @@
-/* Wildkin: the opening of the story, and the night on Lantern Hill. */
+/* Wildkin: the opening night, the starter under the lab bench, and the ending on
+   Lantern Hill. */
 (function (WK) {
   'use strict';
-  const D = WK.Data, Rules = WK.Rules, World = WK.World, UI = WK.UI, Dialog = WK.Dialog;
-  const F = D.STORY.finale;
+  const D = WK.Data, Rules = WK.Rules, People = WK.People, UI = WK.UI, Dialog = WK.Dialog;
+  const { animate, fx } = WK.Anim;
   const G = () => WK.Game.state;
+  const pick = { res: null };
 
-  async function atSteps() {
-    const stage = World.finaleStage(G());
-    if (stage === 'locked') await Dialog.talk(F.locked);
-  }
-
-  async function goodbye() {
-    const s = G();
-    const i = await Dialog.ask('', F.goodbye, F.choices);
-    if (i === 0) { await Dialog.talk(F.notYet); return; }
-    await Dialog.talk(F.farewell);
-    s.flags.add('ending'); s.won = true;
-    WK.Game.save(true);
-    WK.Sound.play('win');
-    WK.Game.showWin();
-  }
-
-  async function lumoth(battle) {
-    const s = G();
-    await Dialog.talk(F.approach);
-    if (s.jars < 1) { s.jars = 1; WK.Game.updateHud(); await Dialog.say('', ['Gran\'s old jar is still at the bottom of your bag. One will do.']); }
-    const wild = Rules.makeMon(D.WORLD.finaleSpecies, D.WORLD.finaleLevel, WK.Story.newUid());
-    const out = await battle(wild, { zone: 'h', noRun: true, unfaintable: true, scripted: true });
-    if (out.result !== 'caught') return;
-    await Dialog.talk(F.after);
-    await goodbye();
-  }
-
-  /** Gran's bench: the last page, then the goodbye. */
-  async function atBench(battle) {
-    const stage = World.finaleStage(G());
-    if (stage === 'notNight') { await Dialog.talk(F.notNight); return; }
-    if (stage === 'battle') { await lumoth(battle); return; }
-    if (stage === 'goodbye') { await goodbye(); return; }
-    await Dialog.say('', ['Gran\'s bench. From up here you can see the whole of Thistledown, all the way to the lake.']);
-  }
-
-  /* ---------- a new game: the night in the lab ---------- */
+  /* ---------- a new game ---------- */
   async function openingNight() {
     WK.Game.scene = 'intro';
-    await Dialog.talk(D.STORY.intro);
-    showStarters();
+    fx.fade = 1;
+    await Dialog.talk(People.SCENES.intro);
+    const s = WK.SaveFormat.freshState();
+    WK.Game.begin(s, true);
+    await WK.Story.busy(async () => {
+      await animate(0.8, (k) => { fx.fade = 1 - k; });
+      fx.fade = 0;
+      await Dialog.talk(People.SCENES.wake);
+      UI.banner(WK.World.mapOf(WK.Play.world, s.map).name);
+    });
+    WK.Game.save(true);
   }
 
   function starterButton(id) {
     const sp = Rules.species(id), b = UI.node('button', 'starter nav');
-    b.appendChild(UI.portraitCanvas(id, 200));
+    b.appendChild(UI.pixelCanvas(id, 64, 3));
     const t = UI.node('div');
     t.appendChild(UI.node('b', '', sp.name));
     t.appendChild(UI.badge(sp.type));
     t.appendChild(UI.node('small', '', sp.blurb));
     b.appendChild(t);
-    b.addEventListener('click', () => { chooseStarter(id); });
+    b.addEventListener('click', () => { if (pick.res) { const r = pick.res; pick.res = null; r(id); } });
     return b;
   }
 
-  function showStarters() {
-    const list = document.getElementById('starterList');
+  /** Varga's three under the bench. Resolves once Ren has taken one. */
+  async function chooseStarter() {
+    const s = G(), list = document.getElementById('starterList');
     list.innerHTML = '';
     for (let i = 0; i < D.WORLD.starters.length; i++) list.appendChild(starterButton(D.WORLD.starters[i]));
     UI.overlay(UI.el.starter, true);
-  }
-
-  async function chooseStarter(id) {
-    WK.Sound.play('caught');
+    const id = await new Promise((res) => { pick.res = res; });
     UI.overlay(UI.el.starter, false);
-    const s = WK.SaveFormat.freshState();
-    s.party = [Rules.makeMon(id, D.WORLD.starterLevel, WK.Story.newUid())];
+    WK.Sound.play('caught');
+    s.party.push(Rules.makeMon(id, D.WORLD.starterLevel, WK.Story.newUid()));
     s.seen.add(id); s.caught.add(id);
-    WK.Game.begin(s, true);
-    await WK.Story.busy(async () => {
-      await Dialog.say('', [Rules.species(id).name + ' climbs into your coat pocket and refuses to come out. One page is whole again.']);
-      await WK.Story.showPage(id);
-      await Dialog.talk(['Ren: Professor Varga said she would meet me outside the Science Hall. I have some explaining to do.']);
-    });
-    WK.Game.save(false);
+    s.flags.add('hasStarter'); s.flags.add('starter:' + id);
+    WK.Story.give(s, 'jar', D.WORLD.startJars);
+    await Dialog.say('', [Rules.species(id).name + ' climbs onto Ren\'s shoulder and stays there.']);
+    await WK.Story.showEntry(id);
+    await Dialog.talk(People.SCENES.starterPicked);
+    WK.Game.save(true);
+    const teo = WK.Play.folk.find((f) => f.kind === 'npc' && f.npc.id === 'teo');
+    if (teo) setTimeout(() => WK.Story.teoDuel(teo), 0);
   }
 
-  WK.Finale = { atSteps, atBench, openingNight };
+  /* ---------- the end of the story ---------- */
+  async function ending() {
+    const s = G();
+    await animate(0.8, (k) => { fx.fade = k; });
+    await Dialog.talk(People.SCENES.ending);
+    s.won = true;
+    await animate(0.6, (k) => { fx.fade = 1 - k; });
+    fx.fade = 0;
+    WK.Game.save(true);
+    WK.Sound.play('win');
+    WK.Game.showWin();
+  }
+
+  WK.Finale = { openingNight, chooseStarter, ending };
 }(window.WK));

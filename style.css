@@ -15,7 +15,7 @@ html, body {
   -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
   touch-action: none; overscroll-behavior: none;
 }
-canvas#stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; image-rendering: auto; }
+canvas#stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; image-rendering: crisp-edges; background: #000; }
 button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
 .hidden { display: none !important; }
 
@@ -251,3 +251,71 @@ h2 { font-size: 26px; margin-bottom: 6px; }
 .lore small { color: var(--dim); font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; margin-left: 6px; }
 .lore p { color: var(--ink); opacity: .9; font-size: 14px; line-height: 1.5; margin-top: 6px; }
 .subtabs { display: flex; gap: 6px; margin: 4px 0 6px; }
+
+/* ---------- version 2: a handheld-era look ----------
+   Boxes are cream panels with a dark double border and square corners, so they sit
+   well over pixel art. All original; no game's UI is copied. */
+:root {
+  --box: #f8f3e3;
+  --boxink: #2e2a33;
+  --boxedge: #3b3550;
+  --boxedge2: #9ea7c9;
+  --boxdim: #6c6478;
+  --pix: "Trebuchet MS", "Verdana", system-ui, sans-serif;
+}
+canvas.pix, .starter canvas, .mon canvas, .entry canvas, .detail canvas, .winmons canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
+.retro, .dialog, .mon-box, .panel, .zonebanner {
+  background: var(--box); color: var(--boxink); border: 3px solid var(--boxedge); border-radius: 4px;
+  box-shadow: inset 0 0 0 2px var(--boxedge2), 0 3px 0 rgba(0,0,0,.35); font-family: var(--pix);
+}
+.dialog { left: 50%; transform: translateX(-50%); width: min(720px, calc(100% - 16px)); padding: 12px 16px 14px; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.dialog .who { color: #8a3b2e; font-size: 14px; }
+.dialog .text { font-size: 18px; line-height: 1.45; color: var(--boxink); }
+.dialog .more { color: #8a3b2e; }
+.dialog .choices .btn { background: #fff; color: var(--boxink); border: 2px solid var(--boxedge); border-radius: 3px; box-shadow: none; text-align: left; }
+.dialog .choices .btn.sel, .dialog .choices .btn:hover { background: #ffe9a8; }
+
+.zonebanner {
+  position: fixed; left: 12px; top: calc(env(safe-area-inset-top, 0px) + 12px); z-index: 5; padding: 8px 18px; font-weight: 800;
+  font-size: 16px; letter-spacing: .02em; transform: translateY(-140%); transition: transform .3s ease-out; pointer-events: none;
+}
+.zonebanner.on { transform: none; }
+.zonebanner:empty { display: none; }
+
+.chip { border-radius: 4px; background: rgba(28, 26, 44, .82); border: 2px solid rgba(255,255,255,.22); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.goal { border-radius: 4px; background: rgba(28, 26, 44, .78); border: 2px solid rgba(255,255,255,.18); }
+.coinicon { width: 12px; height: 12px; border-radius: 50%; background: #f2c14e; box-shadow: inset -2px -2px 0 #b8862b, 0 0 0 1px #5a4018; display: inline-block; }
+.jaricon { border-radius: 2px; }
+
+.mon-box { padding: 8px 12px 9px; min-width: 190px; border-radius: 4px; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.mon-box b { color: var(--boxink); }
+.mon-box .lv, .mon-box .row.small { color: var(--boxdim); }
+.hp { height: 8px; border-radius: 2px; background: #4a4458; border: 1px solid var(--boxedge); }
+.hpfill { border-radius: 0; }
+.xp { border-radius: 0; background: #d4d0dc; }
+.xpfill { background: #3f8be0; }
+
+.panel { border-radius: 0; border-left: 0; border-right: 0; border-bottom: 0; background: var(--box); }
+.log { color: var(--boxink); font-family: var(--pix); }
+.actions .btn { background: #fff; color: var(--boxink); border: 2px solid var(--boxedge); border-radius: 3px; box-shadow: none; }
+.actions .btn.back { color: var(--boxdim); }
+.actions .btn.sel, .actions .btn:hover { background: #ffe9a8; }
+.actions .btn .eff { color: #2b8a3e; }
+.actions .btn[disabled] { opacity: .45; }
+@media (min-width: 760px) { .panel { border-radius: 4px 4px 0 0; border: 3px solid var(--boxedge); border-bottom: 0; } }
+
+.card { border-radius: 6px; }
+.btn { border-radius: 4px; }
+.btn.primary { box-shadow: 0 3px 0 #a86f2a; }
+.logo { font-family: var(--pix); letter-spacing: .04em; text-shadow: 3px 3px 0 #3b3550; }
+.titlecard { background: rgba(20, 22, 40, .82); }
+.oldnote { color: var(--warn); }
+.winmons { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin: 12px 0; }
+.winmons canvas { width: 64px; height: 64px; }
+
+.ab .run { position: absolute; left: 0; top: 0; width: 52px; height: 30px; border-radius: 6px; font-size: 12px; letter-spacing: .08em; }
+.ab .run.on { background: rgba(255, 211, 107, .6); color: #2b1800; }
+.bagrow { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 6px; background: rgba(255,255,255,.06); margin-bottom: 6px; }
+.bagrow b { flex: 1; font-size: 15px; }
+.bagrow small { color: var(--dim); display: block; font-size: 12px; margin-top: 2px; }
+.bagrow .act { padding: 8px 12px; border-radius: 4px; background: rgba(255,255,255,.12); font-weight: 800; font-size: 13px; }

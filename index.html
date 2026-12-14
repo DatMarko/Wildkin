@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#1d1838">
-<title>Wildkin: The Lost Pages</title>
-<meta name="claude:search" content="A top-down monster catching adventure in the browser. You walk a small town and its wilds as a student, meet creatures called Kin, battle them in turns and catch them in glowing jars. Pixel-style art, a story chapter, a quest journal and lore to find. Also called a creature collector or monster tamer RPG.">
+<meta name="theme-color" content="#20263a">
+<title>Wildkin</title>
+<meta name="claude:search" content="A top-down pixel art monster catching adventure in the browser, in the style of a handheld RPG. A university student accidentally grows twelve creatures in a lab and has to find and catch them again across a town, fields, a lake, a quarry and a cave. Turn-based battles, rival and trainer duels, field abilities that open new paths, buildings you can walk into, a day and night clock, a quest journal and field notes. Also called a creature collector or monster tamer RPG.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -15,8 +15,9 @@
 <div id="hud" class="hud hidden">
   <div class="hudleft">
     <div class="chips">
-      <div class="chip" title="Glow Jars"><span class="jaricon"></span><b id="hudJars">0</b></div>
-      <div class="chip" title="Sketchbook pages recovered">Pages <b id="hudBook">0/12</b></div>
+      <div class="chip" title="Specimen jars"><span class="jaricon"></span><b id="hudJars">0</b></div>
+      <div class="chip" title="Coins"><span class="coinicon"></span><b id="hudCoins">0</b></div>
+      <div class="chip" title="Creatures logged">Log <b id="hudBook">0/12</b></div>
       <div class="chip clock" id="hudClock">7:30 AM</div>
     </div>
     <div class="goal" id="hudGoal"></div>
@@ -26,6 +27,7 @@
 <div id="zoneToast" class="toast"></div>
 <div id="saveToast" class="toast small"></div>
 <div id="questToast" class="questtoast"></div>
+<div id="zoneBanner" class="zonebanner"></div>
 
 <!-- touch controls -->
 <div id="pad" class="pad hidden">
@@ -36,6 +38,7 @@
     <button data-dir="0" class="down" aria-label="Down">▼</button>
   </div>
   <div class="ab">
+    <button id="runBtn" class="run" aria-label="Run">RUN</button>
     <button id="bBtn" class="b" aria-label="Back">B</button>
     <button id="aBtn" class="a" aria-label="Action">A</button>
   </div>
@@ -48,7 +51,7 @@
 <div id="battle" class="battle hidden">
   <div class="mon-box foe" id="foeBox">
     <div class="row"><b id="foeName"></b><span class="lv" id="foeLv"></span></div>
-    <div class="row"><span class="type" id="foeType"></span><span class="caught" id="foeCaught" title="Already in your Kinbook">●</span></div>
+    <div class="row"><span class="type" id="foeType"></span><span class="caught" id="foeCaught" title="Already in your log">●</span></div>
     <div class="hp"><div class="hpfill" id="foeHp"></div></div>
   </div>
   <div class="mon-box mine" id="myBox">
@@ -67,14 +70,13 @@
 <div id="title" class="overlay on">
   <div class="card titlecard">
     <div class="logo">Wildkin</div>
-    <div class="subtitle">The Lost Pages</div>
-    <p class="tag">Twelve creatures from Gran's sketchbook have come to life<br>and run off into Thistledown. Bring them home.</p>
-    <canvas id="titleMons" width="600" height="150"></canvas>
+    <p class="tag">Ren grew twelve creatures in a petri dish by mistake.<br>They got out. Now he has to find them.</p>
     <div class="col">
       <button class="btn primary nav" id="contBtn">Continue</button>
       <button class="btn nav" id="newBtn">New game</button>
       <button class="btn nav" id="helpBtn">How to play</button>
     </div>
+    <p class="hint oldnote hidden" id="oldNote">Your old save is from the first version of Wildkin. The world has changed too much to load it, so start a new game.</p>
     <p class="hint" id="ctrlHint"></p>
   </div>
 </div>
@@ -82,8 +84,8 @@
 <!-- starter pick -->
 <div id="starter" class="overlay">
   <div class="card wide">
-    <h2>Three stayed behind</h2>
-    <p class="tag">Three of Gran's creatures are still hiding under the lab bench. One creeps out to you. Which one?</p>
+    <h2>Three are left in the dish</h2>
+    <p class="tag">Three of the twelve never made it out of Room 214. Pick the one you will take with you.</p>
     <div class="starters" id="starterList"></div>
   </div>
 </div>
@@ -93,8 +95,9 @@
   <div class="card wide menucard">
     <div class="tabs">
       <button class="tab nav" data-tab="team">Team</button>
+      <button class="tab nav" data-tab="bag">Bag</button>
       <button class="tab nav" data-tab="journal">Journal</button>
-      <button class="tab nav" data-tab="book">Kinbook</button>
+      <button class="tab nav" data-tab="book">Log</button>
       <button class="tab nav" data-tab="stats">Stats</button>
       <button class="tab nav" data-tab="more">More</button>
       <button class="round nav close" id="menuClose" aria-label="Close menu">✕</button>
@@ -114,9 +117,9 @@
 <!-- win -->
 <div id="win" class="overlay">
   <div class="card">
-    <div class="logo small">Chapter 1 complete</div>
-    <p class="tag">All twelve pages are whole again. But twelve more were torn out long ago...<br>Chapter 2 is still being written. You can keep exploring, training and visiting the town.</p>
-    <canvas id="winMons" width="600" height="220"></canvas>
+    <div class="logo small">All twelve logged</div>
+    <p class="tag">Ren's first batch is back in Room 214. The plate had room for twenty-four.<br>More of the story is still being written. You can keep exploring and training.</p>
+    <div class="winmons" id="winMons"></div>
     <div class="stats" id="winStats"></div>
     <button class="btn primary nav" id="winBtn">Keep exploring</button>
   </div>
@@ -124,10 +127,12 @@
 
 <script src="js/check.js"></script>
 <script src="js/data.js"></script>
+<script src="js/maps.js"></script>
 <script src="js/rules.js"></script>
 <script src="js/world.js"></script>
 <script src="js/stats.js"></script>
 <script src="js/journal.js"></script>
+<script src="js/people.js"></script>
 <script src="js/savefmt.js"></script>
 <script src="js/save.js"></script>
 <script src="js/art.js"></script>
@@ -136,8 +141,11 @@
 <script src="js/dialog.js"></script>
 <script src="js/help.js"></script>
 <script src="js/render.js"></script>
-<script src="js/draw.js"></script>
-<script src="js/frame.js"></script>
+<script src="js/tiles.js"></script>
+<script src="js/mappaint.js"></script>
+<script src="js/mapcache.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/view.js"></script>
 <script src="js/anim.js"></script>
 <script src="js/battlescene.js"></script>
 <script src="js/battle.js"></script>

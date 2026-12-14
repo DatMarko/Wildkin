@@ -8,18 +8,18 @@
   if (isTouch) document.body.classList.add('touch');
 
   const el = {
-    hud: $('hud'), jars: $('hudJars'), book: $('hudBook'), clock: $('hudClock'), goal: $('hudGoal'), pad: $('pad'),
+    hud: $('hud'), jars: $('hudJars'), coins: $('hudCoins'), book: $('hudBook'), clock: $('hudClock'), goal: $('hudGoal'), pad: $('pad'),
     dialog: $('dialog'), dlgWho: $('dlgWho'), dlgText: $('dlgText'), dlgChoices: $('dlgChoices'),
     battle: $('battle'), log: $('log'),
     foeBox: $('foeBox'), foeName: $('foeName'), foeLv: $('foeLv'), foeType: $('foeType'), foeCaught: $('foeCaught'), foeHp: $('foeHp'),
     myBox: $('myBox'), myName: $('myName'), myLv: $('myLv'), myType: $('myType'), myHp: $('myHp'), myHpText: $('myHpText'), myXp: $('myXp'), actions: $('actions'), panel: $('panel'),
     title: $('title'), starter: $('starter'), menu: $('menu'), win: $('win'), help: $('help'), tabbody: $('tabbody'),
-    zoneToast: $('zoneToast'), saveToast: $('saveToast'), questToast: $('questToast'),
+    zoneToast: $('zoneToast'), saveToast: $('saveToast'), questToast: $('questToast'), banner: $('zoneBanner'),
   };
   const OVERLAYS = [el.help, el.title, el.starter, el.menu, el.win];
 
   /* ---------- small pieces ---------- */
-  const timers = { zone: 0, save: 0 };
+  const timers = { zone: 0, save: 0, banner: 0 };
   function toast(text, kind, action) {
     const k = kind || 'zone';
     const t = k === 'zone' ? el.zoneToast : el.saveToast;
@@ -45,6 +45,16 @@
     clearTimeout(news.t);
     news.t = setTimeout(() => el.questToast.classList.remove('on'), 3200 + lines.length * 900);
   }
+  /** The zone name that drops in at the top left when Ren enters a new place. */
+  function banner(name) {
+    const b = el.banner;
+    b.textContent = name;
+    b.classList.remove('on');
+    void b.offsetWidth;
+    b.classList.add('on');
+    clearTimeout(timers.banner);
+    timers.banner = setTimeout(() => b.classList.remove('on'), 2200);
+  }
   function show(n, on) { n.classList.toggle('hidden', !on); }
   function overlay(n, on) {
     n.classList.toggle('on', on);
@@ -65,6 +75,16 @@
     const c = document.createElement('canvas');
     c.width = c.height = px;
     c.getContext('2d').drawImage(WK.Art.portrait(id, px, mode || 'full'), 0, 0);
+    return c;
+  }
+  /** A creature's pixel sprite on its own canvas, scaled up by a whole number. */
+  function pixelCanvas(id, size, scale, mode) {
+    const c = document.createElement('canvas');
+    c.width = c.height = size * scale;
+    c.className = 'pix';
+    const x = c.getContext('2d');
+    x.imageSmoothingEnabled = false;
+    x.drawImage(WK.Sprites.creature(id, size, { shadow: mode === 'shadow' }), 0, 0, size * scale, size * scale);
     return c;
   }
   function node(tag, cls, text) {
@@ -158,7 +178,7 @@
   el.log.addEventListener('click', skipMsg);
 
   WK.UI = {
-    el, isTouch, toast, notice, show, overlay, typeBadge, badge, hpColor, portraitCanvas, node,
+    el, isTouch, toast, notice, banner, pixelCanvas, show, overlay, typeBadge, badge, hpColor, portraitCanvas, node,
     navRoot, moveSel, pressSel, selectFirst, setInput, msg, skipMsg,
     get msgOpen() { return !!log.done; },
   };

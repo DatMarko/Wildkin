@@ -1,155 +1,160 @@
 'use strict';
-/* The story: what townsfolk say, the goal line, the quest journal and the lore. */
+/* The story: what people say, the goal line, the quest journal and the notes. */
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const D = require('../js/data.js');
 const World = require('../js/world.js');
+const People = require('../js/people.js');
 const Journal = require('../js/journal.js');
-const { stateWith, kinds } = require('./helpers.js');
+const { stateWith } = require('./helpers.js');
 
-const PHASES = ['morning', 'afternoon', 'evening', 'night'];
-const npc = (id) => D.NPCS.find((n) => n.id === id);
+const world = World.makeWorld();
+const SOURCE = fs.readdirSync(path.join(__dirname, '../js')).filter((f) => f.endsWith('.js'))
+  .map((f) => fs.readFileSync(path.join(__dirname, '../js', f), 'utf8')).join('\n');
 
-test('every townsperson has something to say whenever they are out, at every stage of the story', () => {
-  const stages = [
-    stateWith(['embit']),
-    stateWith(kinds(4), { flags: new Set(['metIlse']) }),
-    stateWith(kinds(8), { gateOpen: true, flags: new Set(['metIlse', 'metBram']) }),
-    stateWith(kinds(12), { gateOpen: true, flags: new Set(['metIlse', 'julesTalk', 'ending']) }),
-  ];
-  for (const s of stages) {
-    for (const n of D.NPCS) {
-      for (const ph of PHASES) {
-        if (!World.npcSpot(n, ph, s)) continue; // at home: nobody to talk to
-        const copy = stateWith([...s.caught], { gateOpen: s.gateOpen, flags: new Set(s.flags) });
-        const lines = World.npcTalk(n, ph, copy, {});
-        assert.ok(lines.length > 0 && lines.every((l) => typeof l === 'string' && l.length > 0), `${n.id} ${ph}`);
+/** True when some code in the game sets this flag: set('k'), flags.add('k'), a { flag: 'k' } record,
+    or a Teo stage name, which the duel code adds as a flag when Ren wins. */
+function flagIsSet(k) {
+  const q = '[\'"]' + k + '[\'"]';
+  return new RegExp('(set|add)\\(\\s*' + q).test(SOURCE) || new RegExp('flag:\\s*' + q).test(SOURCE) ||
+    new RegExp('return ' + q + ';').test(SOURCE);
+}
+
+/** The flags the main story sets, in order, with the creatures caught by then. */
+const MAIN = [
+  [[], []],
+  [['metVarga'], []],
+  [['metVarga', 'hasStarter', 'teo1'], ['embit']],
+  [['pipKite'], ['embit']],
+  [['gotBreezel', 'teo2'], ['embit', 'breezel']],
+  [['gotElderbark'], ['embit', 'breezel', 'elderbark']],
+  [['gotReedfin'], ['embit', 'breezel', 'elderbark', 'reedfin']],
+  [['gotCairnox'], ['embit', 'breezel', 'elderbark', 'reedfin', 'cairnox']],
+  [['teo3'], ['embit', 'breezel', 'elderbark', 'reedfin', 'cairnox']],
+  [['ending'], ['embit', 'breezel', 'elderbark', 'reedfin', 'cairnox', 'lumoth']],
+];
+function stages() {
+  const out = [], flags = new Set();
+  for (const [add, caught] of MAIN) {
+    add.forEach((f) => flags.add(f));
+    const s = stateWith(caught.length ? caught : ['embit'], { flags: new Set(flags) });
+    if (!caught.length) { s.party = []; s.caught = new Set(); }
+    out.push(s);
+  }
+  return out;
+}
+const api = (s) => ({ flag: (k) => s.flags.has(k), set: (k) => s.flags.add(k), give: (item, n) => { s.bag[item] = (s.bag[item] || 0) + n; } });
+const linesOf = (said) => (Array.isArray(said) ? said : said && said.lines);
+
+test('everyone who is out has something to say, at every time of day and every stage of the story', () => {
+  for (const base of stages()) {
+    for (const n of People.NPCS) {
+      for (const ph of D.PHASE_IDS) {
+        if (!World.npcSpot(n, ph, base)) continue;
+        const s = stateWith([...base.caught].length ? [...base.caught] : ['embit'], { flags: new Set(base.flags) });
+        const lines = linesOf(n.talk(s, ph, api(s)));
+        assert.ok(Array.isArray(lines) && lines.length > 0, `${n.id} ${ph} says something`);
+        for (const l of lines) assert.ok(typeof l === 'string' && l.length > 0 && l.length <= 160, `${n.id}: "${l}"`);
       }
     }
   }
 });
 
-test('Professor Varga gives ten Glow Jars once, not every time', () => {
-  const s = stateWith(['embit'], { jars: 0 });
-  World.npcTalk(npc('ilse'), 'morning', s, {});
-  assert.equal(s.jars, 10);
-  World.npcTalk(npc('ilse'), 'morning', s, {});
-  assert.equal(s.jars, 10);
+test('Varga pays out for 4, 8 and 12 logged, each once', () => {
+  const varga = People.NPCS.find((n) => n.id === 'varga');
+  const all = D.SPECIES.map((sp) => sp.id);
+  const s = stateWith(all.slice(0, 4), { flags: new Set(['metVarga', 'hasStarter', 'teo1']) });
+  s.bag.jar = 0;
+  varga.talk(s, 'morning', api(s));
+  assert.equal(s.bag.jar, 5);
+  varga.talk(s, 'morning', api(s));
+  assert.equal(s.bag.jar, 5, 'not twice');
+  all.slice(4).forEach((id) => s.caught.add(id));
+  varga.talk(s, 'morning', api(s)); varga.talk(s, 'morning', api(s)); varga.talk(s, 'morning', api(s));
+  assert.ok(s.flags.has('reward8') && s.flags.has('reward12'));
+  assert.equal(s.bag.broth, 3);
 });
 
-test('Bram opens the grove gate only after four kinds are caught', () => {
-  let opened = 0;
-  const hooks = { onGate: () => { opened++; } };
-  const s = stateWith(kinds(3), { flags: new Set(['metIlse']) });
-  World.npcTalk(npc('bram'), 'morning', s, hooks);
-  assert.equal(s.gateOpen, false);
-  s.caught.add(kinds(4)[3]);
-  World.npcTalk(npc('bram'), 'morning', s, hooks);
-  assert.equal(s.gateOpen, true);
-  assert.equal(opened, 1);
+test('the goal line always says what to do next, changes as the story moves, and lines up with the journal', () => {
+  const goals = stages().map((s) => People.goal(s));
+  for (const g of goals) assert.ok(typeof g === 'string' && g.length > 10 && g.length <= 70, g);
+  for (let i = 1; i < goals.length; i++) assert.ok(goals[i] !== goals[i - 1] || i === 3, `goal moves on at stage ${i}: ${goals[i]}`);
+  const main = Journal.QUESTS.find((q) => q.kind === 'main');
+  const last = stages().pop();
+  assert.equal(Journal.status(main, last), 'done');
+  assert.equal(Journal.current(main, stages()[4]), 3, 'after the kite, the grove is next');
 });
 
-test('the goal line always tells you what to do next, through to the end', () => {
-  const steps = [
-    stateWith(['embit']),
-    stateWith(['embit'], { flags: new Set(['metIlse']) }),
-    stateWith(kinds(4), { flags: new Set(['metIlse']) }),
-    stateWith(kinds(4), { gateOpen: true, flags: new Set(['metIlse']) }),
-    stateWith(kinds(8), { gateOpen: true, flags: new Set(['metIlse']) }),
-    stateWith(kinds(8), { gateOpen: true, flags: new Set(['metIlse', 'julesTalk']) }),
-    stateWith(kinds(11), { gateOpen: true, flags: new Set(['metIlse', 'julesTalk']) }),
-    stateWith(kinds(11).concat(['lumoth']), { gateOpen: true, flags: new Set(['metIlse', 'julesTalk', 'ending']) }),
-  ];
-  const goals = steps.map((s) => World.goal(s));
-  assert.equal(new Set(goals).size, goals.length, 'each stage has its own goal');
-  // the journal's main quest moves forward at the same stages
-  let lastDone = -1;
-  for (const s of steps) {
-    const main = Journal.view(s).main;
-    const done = main.steps.filter((x) => x.done).length;
-    assert.ok(done > lastDone || done === main.steps.length, 'the main quest only moves forward');
-    lastDone = done;
+test('without a sun type, the goal and Varga both point at the thorns', () => {
+  const s = stateWith(['puddlop', 'breezel', 'elderbark', 'reedfin', 'cairnox'],
+    { flags: new Set(['metVarga', 'hasStarter', 'teo1', 'gotBreezel', 'gotElderbark', 'gotReedfin', 'gotCairnox', 'reward4']) });
+  assert.match(People.goal(s), /sun type/);
+  const varga = People.NPCS.find((n) => n.id === 'varga');
+  assert.match(linesOf(varga.talk(s, 'morning', api(s))).join(' '), /thorn/);
+});
+
+test('every quest step and every flag a quest needs can actually happen in the game', () => {
+  const needed = new Set();
+  for (const q of Journal.QUESTS) {
+    const text = q.start.toString() + q.steps.map((st) => st.done.toString()).join(' ');
+    for (const m of text.matchAll(/flag\(s, '([A-Za-z0-9]+)'\)/g)) needed.add(m[1]);
   }
-  assert.equal(Journal.status(Journal.QUESTS[0], steps[steps.length - 1]), 'done');
+  assert.ok(needed.size > 10);
+  for (const k of needed) assert.ok(flagIsSet(k), `something in the game sets "${k}"`);
 });
 
-test('side quests start when you meet the person and finish when the story says so', () => {
-  const marta = Journal.QUESTS.find((q) => q.id === 'oven');
-  const s = stateWith(['mossling']);
-  assert.equal(Journal.status(marta, s), 'hidden');
-  const before = Journal.statuses(s);
-  World.npcTalk(npc('marta'), 'morning', s, {});
-  assert.equal(Journal.status(marta, s), 'active');
-  assert.deepEqual(Journal.changes(before, s).filter((c) => c.title === marta.title), [{ type: 'started', title: marta.title }]);
-  s.caught.add('embit');
-  const mid = Journal.statuses(s);
-  World.npcTalk(npc('marta'), 'evening', s, {});
-  assert.equal(Journal.status(marta, s), 'done', 'telling Marta about Embit finishes it');
-  assert.ok(Journal.changes(mid, s).some((c) => c.type === 'done' && c.title === marta.title));
-});
-
-test('every side quest can be finished by things the game actually does', () => {
-  // flags a quest step waits on must be set by some townsperson's talk, the trail, or the ending
-  const src = require('fs').readFileSync(require.resolve('../js/data.js'), 'utf8');
-  const setFlags = new Set([...src.matchAll(/api\.set\('([a-zA-Z]+)'\)/g)].map((m) => m[1]).concat(['trailDone', 'ending']));
-  const jsrc = require('fs').readFileSync(require.resolve('../js/journal.js'), 'utf8');
-  for (const m of jsrc.matchAll(/flag\(s, '([a-zA-Z]+)'\)/g)) assert.ok(setFlags.has(m[1]), `flag ${m[1]} is set somewhere`);
-  for (const m of jsrc.matchAll(/has\(s, '([a-z]+)'\)/g)) assert.ok(D.SPECIES_BY_ID[m[1]] && (Object.values(D.ZONES).some((z) => z.table.some((r) => r[0] === m[1])) || m[1] === 'lumoth'), `${m[1]} can be caught`);
-});
-
-test('every lore entry has a source that exists in the world', () => {
-  const src = require('fs').readFileSync(require.resolve('../js/data.js'), 'utf8');
-  const map = World.makeMap();
-  const ids = new Set();
+test('every note comes from a place, sign, thing or story moment that exists', () => {
+  const signIds = new Set();
+  for (const id of Object.keys(world)) for (const v of Object.values(world[id].signs || {})) signIds.add(v);
   for (const l of Journal.LORE) {
-    assert.ok(!ids.has(l.id), 'unique id ' + l.id); ids.add(l.id);
-    assert.ok(l.title && l.text.length > 20, l.id + ' has words');
-    assert.ok(['ada', 'town', 'mystery'].includes(l.tag), l.id + ' tag');
-    const [kind, where] = l.src.split(':');
-    if (kind === 'sign') assert.ok(D.SIGNS[where], l.id);
-    else if (kind === 'door') assert.ok(D.DOORS[where], l.id);
-    else if (kind === 'spot') assert.equal(Journal.SPOTS[where], l.id);
-    else if (kind === 'thing') assert.ok(map.some((row) => row.includes(where)), l.id);
-    else if (kind === 'flag') assert.ok(src.includes(`set('${where}')`) || ['ending', 'trailDone'].includes(where), l.id);
-    else assert.fail('unknown source ' + l.src);
+    const [kind, a, b] = l.src.split(':');
+    if (kind === 'sign') assert.ok(signIds.has(a), l.id + ' sign ' + a);
+    else if (kind === 'flag') assert.ok(flagIsSet(a) || a === 'hasStarter', l.id + ' flag ' + a);
+    else if (kind === 'thing') {
+      assert.ok(People.THINGS[b], l.id + ' has words for ' + b);
+      assert.ok(World.mapOf(world, a).rows.some((r) => r.includes(b)), l.id + ' ' + b + ' is on ' + a);
+    } else if (kind === 'spot') {
+      const [x, y] = b.split(',').map(Number);
+      assert.ok(x < World.mapOf(world, a).w && y < World.mapOf(world, a).h, l.id + ' spot is on the map');
+    } else assert.fail('unknown note source ' + l.src);
+    assert.ok(l.title && l.text && !/—/.test(l.text), l.id + ' is written');
   }
 });
 
-test('reading a lore source adds it once, and the trail reward is paid once', () => {
-  const s = stateWith(['embit'], { jars: 0 });
-  const trailSrcs = Journal.TRAIL_IDS.map((id) => Journal.LORE_BY_ID[id].src).filter((x) => !x.startsWith('flag:'));
-  assert.ok(trailSrcs.length >= Journal.TRAIL_NEEDS, 'the trail can be finished by exploring alone');
-  assert.equal(Journal.discover(s, trailSrcs[0]).length, 1);
-  assert.equal(Journal.discover(s, trailSrcs[0]).length, 0, 'the same note twice adds nothing');
-  for (const x of trailSrcs.slice(1, Journal.TRAIL_NEEDS)) Journal.discover(s, x);
-  assert.ok(s.flags.has('trailDone'));
-  assert.equal(s.jars, Journal.TRAIL_REWARD);
-  assert.ok(s.lore.has('townRemembers'));
-  for (const x of trailSrcs) Journal.discover(s, x);
-  assert.equal(s.jars, Journal.TRAIL_REWARD, 'paid once');
-});
-
-test('a lore spot sparkles until it is read', () => {
+test('reading a note adds it once', () => {
   const s = stateWith(['embit']);
-  const [key, id] = Object.entries(Journal.SPOTS)[0];
-  const [x, y] = key.split(',').map(Number);
-  assert.equal(Journal.spotAt(s, x, y).id, id);
-  Journal.discover(s, 'spot:' + key);
-  assert.equal(Journal.spotAt(s, x, y), null);
+  assert.equal(Journal.discover(s, 'sign:townSquare').length, 1);
+  assert.equal(Journal.discover(s, 'sign:townSquare').length, 0);
+  assert.equal(Journal.spotAt(s, 'quarry', 5, 9).id, 'fossil');
+  Journal.discover(s, 'spot:quarry:5,9');
+  assert.equal(Journal.spotAt(s, 'quarry', 5, 9), null, 'a read spot stops sparkling');
+  s.flags.add('gotBreezel');
+  assert.deepEqual(Journal.discoverFlags(s).map((l) => l.id), ['budding']);
 });
 
-test('flags from conversations unlock their lore', () => {
-  const s = stateWith(['embit']);
-  World.npcTalk(npc('nadia'), 'afternoon', s, {});
-  const found = Journal.discoverFlags(s).map((l) => l.id);
-  if (s.flags.has('metNadia')) assert.ok(found.includes('thursdays'));
+test('side quests start and finish as their people say, and the journal reports each change once', () => {
+  const s = stateWith(['embit'], { flags: new Set(['metVarga', 'hasStarter', 'teo1']) });
+  const before = Journal.statuses(s);
+  s.flags.add('pipKite');
+  assert.deepEqual(Journal.changes(before, s), [{ type: 'started', title: 'Pip\'s kite' }]);
+  const mid = Journal.statuses(s);
+  s.flags.add('gotBreezel'); s.flags.add('kiteBack');
+  assert.ok(Journal.changes(mid, s).some((c) => c.type === 'done' && c.title === 'Pip\'s kite'));
+  assert.deepEqual(Journal.changes(Journal.statuses(s), s), []);
 });
 
-test('the "Last time" recap says where you were and what to do now', () => {
-  const s = stateWith(kinds(5), { gateOpen: true, flags: new Set(['metIlse', 'metMarta', 'metPip']) });
-  const lines = Journal.recap(s, 'Old Quarry');
-  assert.equal(lines[0], 'Last time, Ren was in Old Quarry.');
-  assert.equal(lines[1], 'Now: ' + Journal.view(s).main.now);
-  assert.match(lines[2], /side quests open/);
-  assert.equal(Journal.recap(stateWith(['embit']), '')[0], 'Welcome back.');
+test('the "Last time" recap says where Ren was and what to do now', () => {
+  const s = stages()[4];
+  const lines = Journal.recap(s, 'Breezy Meadow');
+  assert.equal(lines[0], 'Last time, Ren was in Breezy Meadow.');
+  assert.match(lines[1], /^Now: .*Grove/);
+});
+
+test('Teo gets stronger each time Ren meets him', () => {
+  const lead = (t) => Math.max(...t.map((m) => m[1]));
+  const t1 = People.teoTeam(1, 'embit'), t2 = People.teoTeam(2, 'embit'), t3 = People.teoTeam(3, 'embit');
+  assert.ok(lead(t1) < lead(t2) && lead(t2) < lead(t3));
+  assert.ok(t1.length < t2.length && t2.length < t3.length);
 });

@@ -1,22 +1,22 @@
 /* Wildkin: the game shell. Title, input, saving, the HUD and the main loop. */
 (function (WK) {
   'use strict';
-  const D = WK.Data, World = WK.World, SaveFormat = WK.SaveFormat, UI = WK.UI, el = UI.el;
+  const D = WK.Data, World = WK.World, People = WK.People, SaveFormat = WK.SaveFormat, UI = WK.UI, el = UI.el;
   const Play = WK.Play, Dialog = WK.Dialog, Anim = WK.Anim;
   const $ = (id) => document.getElementById(id);
   const KEYDIR = { ArrowDown: 0, ArrowLeft: 1, ArrowRight: 2, ArrowUp: 3, s: 0, a: 1, d: 2, w: 3, S: 0, A: 1, D: 2, W: 3 };
   const MAX_DT = 0.05;
 
-  const map = World.makeMap();
+  const world = World.makeWorld();
   const Saves = WK.createSaves({ storage: window.localStorage, claude: window.claude, now: () => Date.now(), timers: { set: (fn, ms) => setTimeout(fn, ms) } });
-  const S = { state: null, scene: 'title', pending: null, winT: 0, time: 0, last: 0, errors: 0 };
-  const titleCam = { fx: D.MAP_W / 2, fy: D.MAP_H / 2 };
+  const S = { state: null, scene: 'title', pending: null, oldSave: false, winT: 0, time: 0, last: 0, errors: 0 };
   const titleState = SaveFormat.freshState();
+  titleState.map = 'town'; titleState.x = 21; titleState.y = 17;
 
   /* ---------- saving and the HUD ---------- */
   function save(quiet) {
-    if (!S.state || S.scene === 'title') return 'none';
-    WK.Stats.noteStop(S.state.stats, Play.input.zone, World.goal(S.state));
+    if (!S.state || S.scene === 'title' || S.scene === 'intro') return 'none';
+    WK.Stats.noteStop(S.state.stats, Play.input.zone, People.goal(S.state));
     const where = Saves.save(SaveFormat.serialize(S.state));
     if (!quiet) UI.toast(where === 'account' ? 'Saved to your account' : where === 'device' ? 'Saved on this device' : 'Could not save', 'save');
     return where;
@@ -25,42 +25,52 @@
   function updateHud() {
     const s = S.state;
     if (!s) return;
-    el.jars.textContent = s.jars;
+    el.jars.textContent = s.bag.jar || 0;
+    el.coins.textContent = s.coins;
     el.book.textContent = s.caught.size + '/' + D.SPECIES.length;
     el.clock.textContent = World.clockLabel(s.clock);
-    el.goal.textContent = World.goal(s);
+    el.goal.textContent = People.goal(s);
   }
 
   /* ---------- starting, loading, the title ---------- */
-  /** Start playing a loaded state. */
+  /** Start playing a state. fresh: a new game, so no "last time" recap. */
   function begin(state, fresh) {
-    WK.Check.check(state && state.party.length > 0 && state.stats, 'a game needs a team and stats');
+    WK.Check.check(state && state.stats && state.bag, 'a game needs stats and a bag');
     S.state = state; S.state.grace = 3; S.pending = null;
     const stops = state.stats.stops, lastArea = stops.length ? stops[stops.length - 1].area : '';
     WK.Stats.startSession(state.stats, WK.Stats.today());
     Play.place(state);
-    WK.Stats.noteStop(state.stats, Play.input.zone, World.goal(state));
+    WK.Stats.noteStop(state.stats, Play.input.zone, People.goal(state));
     UI.overlay(el.title, false); UI.overlay(el.win, false);
     S.scene = 'world';
     UI.show(el.hud, true); UI.show(el.pad, UI.isTouch);
     updateHud();
     if (fresh) return;
-    UI.toast(Play.input.zone);
-    WK.Story.busy(() => Dialog.say('Last time...', WK.Journal.recap(state, lastArea)));
+    UI.banner(Play.input.zone);
+    WK.Story.busy(() => Dialog.say('Last time', WK.Journal.recap(state, lastArea)));
   }
 
   function loadPending() {
-    const r = SaveFormat.load(S.pending, map);
-    if (!r.ok) { UI.toast('That save could not be read (' + r.reason + ').', 'save'); S.pending = null; refreshTitle(); return; }
+    const r = SaveFormat.load(S.pending, world);
+    if (!r.ok) {
+      UI.toast(r.old ? 'That save is from the first version of Wildkin, which had a different world. Start a new game.' : 'That save could not be read (' + r.reason + ').', 'save');
+      S.pending = null; S.oldSave = !!r.old; refreshTitle(); return;
+    }
     begin(r.state, false);
   }
 
   function toTitle() {
     S.scene = 'title';
     UI.show(el.hud, false); UI.show(el.pad, false); UI.show(el.battle, false);
-    S.pending = Saves.readLocal() || S.pending;
+    takePending(Saves.readLocal());
     refreshTitle();
     UI.overlay(el.title, true);
+  }
+
+  /** Keep a save for Continue, unless it is from version 1, which this world cannot load. */
+  function takePending(data) {
+    if (data && SaveFormat.isOld(data)) { S.oldSave = true; S.pending = null; return; }
+    if (data) S.pending = data;
   }
 
   function refreshTitle() {
@@ -68,12 +78,10 @@
     cont.classList.toggle('hidden', !p);
     nw.classList.toggle('primary', !p);
     nw.dataset.armed = ''; nw.textContent = 'New game';
-    if (p) {
-      cont.textContent = 'Continue · ' + ((p.caught || []).length) + '/' + D.SPECIES.length + ' pages';
-      cont.dataset.first = '1';
-    }
-    $('ctrlHint').textContent = (UI.isTouch ? 'Use the pad to walk and A to talk. ' : 'Arrows or WASD to walk, Z or Enter to talk, C for the menu. ')
-      + (Saves.state === 'connecting' ? 'Checking your account save...' : Saves.cloud ? 'Your progress syncs to your Claude account.' : 'Progress saves on this device.');
+    if (p) { cont.textContent = 'Continue  (' + ((p.caught || []).length) + ' of ' + D.SPECIES.length + ' logged)'; cont.dataset.first = '1'; }
+    $('oldNote').classList.toggle('hidden', !S.oldSave || !!p);
+    $('ctrlHint').textContent = (UI.isTouch ? 'Use the pad to walk, A to talk, B to go back. ' : 'Arrows or WASD to walk, Shift to run, Z or Enter to talk, C for the menu. ')
+      + (Saves.state === 'connecting' ? 'Checking your account save...' : Saves.cloud ? 'Progress syncs to your Claude account.' : 'Progress saves on this device.');
   }
 
   function newGame() {
@@ -86,24 +94,17 @@
   function showWin() {
     const s = S.state, stats = $('winStats');
     stats.innerHTML = '';
-    const rows = [['Pages', s.caught.size + '/' + D.SPECIES.length], ['Days', s.day], ['Battles', s.battles]];
+    const rows = [['Logged', s.caught.size + '/' + D.SPECIES.length], ['Days', s.day], ['Battles', s.battles]];
     for (let i = 0; i < rows.length; i++) {
       const d = UI.node('div');
       d.appendChild(UI.node('small', '', rows[i][0])); d.appendChild(UI.node('b', '', String(rows[i][1])));
       stats.appendChild(d);
     }
+    const mons = $('winMons');
+    mons.innerHTML = '';
+    D.SPECIES.forEach((x) => { if (s.caught.has(x.id)) mons.appendChild(UI.pixelCanvas(x.id, 32, 2)); });
     S.winT = 0;
     UI.overlay(el.win, true);
-  }
-
-  function drawLineup(canvasEl, ids, t, rows) {
-    const c = canvasEl.getContext('2d'), w = canvasEl.width, h = canvasEl.height;
-    c.clearRect(0, 0, w, h);
-    const per = Math.ceil(ids.length / rows);
-    for (let i = 0; i < ids.length; i++) {
-      const r = Math.floor(i / per), k = i % per, cw = w / per, ch = h / rows;
-      WK.Art.monster(c, ids[i], cw * (k + 0.5), ch * (r + 0.92), Math.min(cw * 0.95, ch * 0.85), t + i * 0.7, { flip: k >= per / 2 });
-    }
   }
 
   /* ---------- input ---------- */
@@ -133,6 +134,7 @@
   function onKey(e) {
     WK.Sound.wake(); UI.setInput('key');
     const k = e.key;
+    if (k === 'Shift') { Play.setShift(true); return; }
     if (k in KEYDIR) {
       e.preventDefault();
       if (UI.navRoot() || Dialog.open) { if (!e.repeat) UI.moveSel(KEYDIR[k]); return; }
@@ -144,6 +146,11 @@
     if (k === 'c' || k === 'C' || k === 'Tab') { e.preventDefault(); if (!e.repeat) menuKey(); return; }
     if ((k === 'j' || k === 'J') && !e.repeat) { if (WK.Menu.isOpen()) WK.Menu.close(); else if (worldFree()) WK.Menu.open('journal'); return; }
     if (k === 'm' || k === 'M') WK.Sound.toggle();
+  }
+
+  function onKeyUp(e) {
+    if (e.key === 'Shift') Play.setShift(false);
+    if (e.key in KEYDIR) Play.release(KEYDIR[e.key]);
   }
 
   function bindPad() {
@@ -162,40 +169,39 @@
     }
     $('aBtn').addEventListener('pointerdown', (e) => { e.preventDefault(); confirmKey(); });
     $('bBtn').addEventListener('pointerdown', (e) => { e.preventDefault(); backKey(); });
+    $('runBtn').addEventListener('pointerdown', (e) => { e.preventDefault(); $('runBtn').classList.toggle('on', Play.toggleRun()); });
     $('menuBtn').addEventListener('click', () => { if (worldFree()) WK.Menu.open(); });
-    el.cv = $('stage');
-    el.cv.addEventListener('pointerdown', () => { if (!UI.skipMsg()) Dialog.advance(); });
+    $('stage').addEventListener('pointerdown', () => { if (!UI.skipMsg()) Dialog.advance(); });
   }
 
   function bindInput() {
     window.addEventListener('keydown', onKey);
-    window.addEventListener('keyup', (e) => { if (e.key in KEYDIR) Play.release(KEYDIR[e.key]); });
-    window.addEventListener('blur', () => { Play.clearHeld(); });
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', () => { Play.clearHeld(); Play.setShift(false); });
     window.addEventListener('pointerdown', (e) => { WK.Sound.wake(); if (e.pointerType !== 'mouse') UI.setInput('touch'); }, true);
     bindPad();
     $('contBtn').addEventListener('click', () => { WK.Sound.wake(); if (S.pending) loadPending(); });
     $('newBtn').addEventListener('click', () => { WK.Sound.wake(); newGame(); });
     $('helpBtn').addEventListener('click', () => { WK.Sound.wake(); UI.overlay(el.title, false); WK.Help.open(() => { UI.overlay(el.title, true); }); });
     $('winBtn').addEventListener('click', () => { UI.overlay(el.win, false); updateHud(); });
-    window.addEventListener('resize', () => { WK.Draw.resize(); if (WK.Battle.active) WK.Battle.layout(); });
+    window.addEventListener('resize', () => { WK.Render.resize(); if (WK.Battle.active) WK.Battle.layout(); });
     document.addEventListener('visibilitychange', () => { if (document.hidden && S.state && S.scene === 'world') save(true); });
   }
 
   /* ---------- the main loop ---------- */
   function drawTitle() {
-    titleCam.fx = D.MAP_W / 2 - 0.5 + Math.sin(S.time * 0.05) * 13;
-    titleCam.fy = D.MAP_H / 2 + Math.cos(S.time * 0.037) * 9;
-    titleState.clock = S.scene === 'intro' ? 134 : (18 * 60 + S.time * 8) % D.DAY_MINUTES;
-    WK.Frame.drawWorld(titleState, titleCam, Play.folk, false);
-    if (el.title.classList.contains('on')) drawLineup($('titleMons'), ['embit', 'breezel', 'puddlop', 'mossling'], S.time, 1);
+    const t = S.time;
+    titleState.clock = (18 * 60 + t * 6) % D.DAY_MINUTES;
+    const p = { kind: 'person', hidden: true, x: 21 + Math.sin(t * 0.05) * 12, y: 17 + Math.cos(t * 0.04) * 7, dir: 0 };
+    WK.View.draw({ world, state: titleState, map: 'town', player: p, actors: [], things: [], rustle: null });
   }
 
   function drawFades() {
     const fx = Anim.fx, V = WK.Render.V, ctx = V.ctx;
     if (fx.flash <= 0 && fx.fade <= 0) return;
-    ctx.setTransform(V.dpr, 0, 0, V.dpr, 0, 0);
-    if (fx.flash > 0) { ctx.globalAlpha = fx.flash; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, V.W, V.H); }
-    if (fx.fade > 0) { ctx.globalAlpha = fx.fade; ctx.fillStyle = '#0e0a1e'; ctx.fillRect(0, 0, V.W, V.H); }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (fx.flash > 0) { ctx.globalAlpha = fx.flash; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, V.cv.width, V.cv.height); }
+    if (fx.fade > 0) { ctx.globalAlpha = Math.min(1, fx.fade); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, V.cv.width, V.cv.height); }
     ctx.globalAlpha = 1;
   }
 
@@ -205,14 +211,13 @@
     if ((S.scene === 'world' || S.scene === 'battle') && S.state) WK.Stats.tick(S.state.stats, Play.input.zone || 'Thistledown', dt);
     if (S.scene === 'world' && S.state) {
       if (!WK.Menu.isOpen() && !WK.Help.isOpen) Play.update(S.state, dt);
-      WK.Frame.drawWorld(S.state, Play.P, Play.folk, true);
+      WK.View.draw(Play.scene(S.state));
       el.clock.textContent = World.clockLabel(S.state.clock);
     } else if (S.scene === 'battle') {
       WK.Battle.draw(dt);
     } else {
       drawTitle();
     }
-    if (el.win.classList.contains('on')) { S.winT += dt; drawLineup($('winMons'), D.SPECIES.map((x) => x.id), S.winT, 2); }
     drawFades();
   }
 
@@ -228,22 +233,23 @@
 
   /* ---------- boot ---------- */
   function boot() {
-    WK.Draw.init(map, $('stage'));
-    WK.Draw.resize();
-    Play.init(map);
+    WK.Render.init($('stage'));
+    WK.Render.resize();
+    Play.init(world);
     bindInput();
-    S.pending = Saves.readLocal();
+    takePending(Saves.readLocal());
     toTitle();
     S.last = performance.now();
     requestAnimationFrame(frame);
     Saves.init({
       onState: () => { if (S.scene === 'title') refreshTitle(); },
       onRemote: (data) => {
+        if (SaveFormat.isOld(data)) return;
         if (S.scene === 'title') { S.pending = data; refreshTitle(); return; }
         if (S.scene !== 'world') return;
         UI.toast('Newer progress from your other device', 'save', { label: 'Load it', run: () => { if (worldFree()) { S.pending = data; loadPending(); } } });
       },
-    }).then((best) => { if (S.scene === 'title') { S.pending = best; refreshTitle(); } });
+    }).then((best) => { if (S.scene === 'title') { takePending(best); refreshTitle(); } });
   }
 
   WK.Game = {
@@ -252,7 +258,7 @@
     get scene() { return S.scene; }, set scene(v) { S.scene = v; },
     get saves() { return Saves; },
   };
-  window.__wildkin = { get G() { return S.state; }, get scene() { return S.scene; }, map, Play, Story: WK.Story,
-    encounter: (z) => WK.Story.wildEncounter(z || ',') };
+  window.__wildkin = { get G() { return S.state; }, get scene() { return S.scene; }, world, Play, Story: WK.Story,
+    encounter: (key) => WK.Story.wildEncounter(key || S.state.map + '/,') };
   boot();
 }(window.WK));

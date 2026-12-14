@@ -13,12 +13,15 @@ test('every creature is complete and uses real moves and types', () => {
     assert.ok(D.TYPES[sp.type], sp.id + ' type');
     for (const k of ['hp', 'atk', 'def', 'spd']) assert.ok(sp[k] > 0 && sp[k] < 200, sp.id + ' ' + k);
     assert.ok(sp.rate > 0 && sp.rate <= 1, sp.id + ' catch rate');
-    assert.ok(sp.blurb && sp.memory, sp.id + ' has a Kinbook entry and a page memory');
+    assert.ok(sp.blurb && sp.source, sp.id + ' has a log entry and says what it was grown from');
+    assert.ok(Array.isArray(sp.notes) && sp.notes.length >= 1, sp.id + ' has at least one field note');
+    assert.ok(Number.isInteger(sp.no) && sp.no >= 1 && sp.no <= D.SPECIES.length, sp.id + ' has a log number');
     for (const m of sp.moves) assert.ok(D.MOVES[m], `${sp.id} knows ${m}`);
     for (const [lv, m] of sp.learn) assert.ok(D.MOVES[m] && lv > 1 && lv <= D.WORLD.maxLevel, `${sp.id} learns ${m}`);
     assert.ok(sp.moves.some((m) => D.MOVES[m].kind === 'hit'), sp.id + ' can attack from level 1');
   }
-  assert.equal(D.SPECIES.length, 12, 'Chapter 1 has twelve pages');
+  assert.equal(D.SPECIES.length, 12, 'Ren grew twelve');
+  assert.equal(new Set(D.SPECIES.map((x) => x.no)).size, 12, 'log numbers are unique');
 });
 
 test('every creature has a drawing, and a new one without a drawing still gets a shape', () => {
@@ -27,10 +30,12 @@ test('every creature has a drawing, and a new one without a drawing still gets a
   assert.match(art, /function fallback\(c, t\)/);
 });
 
-test('every creature can be met: in the wild, as a starter, or in the finale', () => {
+test('every creature can be met: in the wild, as a starter, or where the story puts it', () => {
+  const People = require('../js/people.js');
   for (const sp of D.SPECIES) {
-    const wild = Object.values(D.ZONES).some((z) => z.table.some((r) => r[0] === sp.id));
-    assert.ok(wild || D.WORLD.starters.includes(sp.id) || sp.id === D.WORLD.finaleSpecies, sp.id);
+    const wild = Object.values(D.ENCOUNTERS).some((t) => t.some((r) => r[0] === sp.id));
+    const placed = People.BEASTS.some((b) => b.species === sp.id);
+    assert.ok(wild || placed || D.WORLD.starters.includes(sp.id), sp.id);
   }
 });
 
@@ -44,16 +49,18 @@ test('every move is well formed', () => {
   }
 });
 
-test('the story thresholds are in order and reachable with the creatures that exist', () => {
-  const W = D.WORLD;
-  assert.ok(W.gateNeeds < 8 && 8 < W.finaleNeeds && W.finaleNeeds < D.SPECIES.length);
-  for (const id of W.starters) assert.ok(D.SPECIES_BY_ID[id]);
-  assert.ok(Rules.makeMon(W.finaleSpecies, W.finaleLevel, 'f'));
+test('the starters exist and the creatures the story places get stronger as the story goes on', () => {
+  const People = require('../js/people.js');
+  for (const id of D.WORLD.starters) assert.ok(D.SPECIES_BY_ID[id], id);
+  const order = ['breezel', 'elderbark', 'reedfin', 'cairnox', 'lumoth'].map((id) => People.BEASTS.find((b) => b.id === id).lv);
+  for (let i = 1; i < order.length; i++) assert.ok(order[i] >= order[i - 1], 'story creature ' + i + ' is not weaker than the one before');
+  assert.equal(People.BEASTS.find((b) => b.species === D.WORLD.finaleSpecies).lv, D.WORLD.finaleLevel);
+  assert.ok(Rules.makeMon(D.WORLD.finaleSpecies, D.WORLD.finaleLevel, 'f'));
 });
 
 test('a creature added as data alone works with the engine', () => {
   // simulate a future creature: data only, no drawing, no engine change
-  const sp = { id: 'testling', name: 'Testling', type: 'gale', hp: 40, atk: 40, def: 40, spd: 40, rate: 0.5, blurb: 'b', memory: 'm', moves: ['nudge', 'gust'], learn: [[8, 'tailwind']] };
+  const sp = { id: 'testling', name: 'Testling', type: 'gale', hp: 40, atk: 40, def: 40, spd: 40, rate: 0.5, blurb: 'b', source: 's', notes: ['n'], no: 13, moves: ['nudge', 'gust'], learn: [[8, 'tailwind']] };
   D.SPECIES.push(sp); D.SPECIES_BY_ID[sp.id] = sp;
   try {
     const m = Rules.makeMon('testling', 7, 'u');
@@ -64,11 +71,4 @@ test('a creature added as data alone works with the engine', () => {
   } finally {
     D.SPECIES.pop(); delete D.SPECIES_BY_ID[sp.id];
   }
-});
-
-test('doors match buildings and signs sit on the map', () => {
-  const map = D.buildMap();
-  for (const b of D.BUILDINGS) assert.ok(D.DOORS[b.door.join(',')], 'door for ' + b.id);
-  for (const k of Object.keys(D.DOORS)) { const [x, y] = k.split(',').map(Number); assert.equal(map[y][x], 'D', k); }
-  for (const k of Object.keys(D.SIGNS)) { const [x, y] = k.split(',').map(Number); assert.equal(map[y][x], 'S', k); }
 });

@@ -14,7 +14,7 @@ function stateWith(caughtIds, extra) {
     if (s.party.length < D.WORLD.maxParty) s.party.push(m); else s.stash.push(m);
     s.seen.add(ids[i]); s.caught.add(ids[i]);
   }
-  s.jars = 10;
+  s.bag.jar = 10;
   return Object.assign(s, extra || {});
 }
 

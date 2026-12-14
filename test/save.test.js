@@ -10,63 +10,91 @@ const Stats = require('../js/stats.js');
 const createSaves = require('../js/save.js');
 const { stateWith, kinds } = require('./helpers.js');
 
-const map = World.makeMap();
+const world = World.makeWorld();
 
 test('a game state survives save and load unchanged', () => {
-  const s = stateWith(kinds(7), { gateOpen: true, jars: 13, clock: 19 * 60, day: 4, flags: new Set(['metIlse', 'julesTalk']) });
-  s.lore.add('hearthstone'); s.lore.add('fossil'); s.caches.add('c1');
+  const s = stateWith(kinds(7), { clock: 19 * 60, day: 4, coins: 450, flags: new Set(['metVarga', 'teo1']) });
+  s.bag = { jar: 13, bun: 2, broth: 1 };
+  s.lore.add('protocol'); s.lore.add('fossil'); s.caches.add('groveCache');
+  s.beaten.add('priya'); s.cleared.add('grove:36,20');
+  s.map = 'town'; s.x = 21; s.y = 20; s.rest = { map: 'town', x: 19, y: 23, dir: 3 };
+  s.boulders = { cave: [[13, 11], [16, 11]] };
   Stats.startSession(s.stats, '2026-12-14'); Stats.tick(s.stats, 'Old Quarry', 4); Stats.recordBattle(s.stats, 'caught');
   const text = JSON.stringify(SaveFormat.serialize(s));
-  const r = SaveFormat.parse(text, map);
+  const r = SaveFormat.parse(text, world);
   assert.ok(r.ok, r.reason);
   assert.deepEqual(SaveFormat.serialize(r.state), JSON.parse(text));
   assert.ok(r.state.lore.has('fossil'));
   assert.equal(r.state.stats.battles.caught, 1);
+  assert.equal(World.tileAt(world, r.state, 'cave', 13, 11), 'o', 'the boulder stays where it was pushed');
 });
 
 test('saves from a newer version are refused, so they never get overwritten', () => {
   const raw = SaveFormat.serialize(stateWith(['embit']));
   raw.v = SaveFormat.VERSION + 1;
-  assert.deepEqual(SaveFormat.load(raw, map), { ok: false, reason: 'made by a newer version of the game' });
+  assert.deepEqual(SaveFormat.load(raw, world), { ok: false, reason: 'made by a newer version of the game' });
+});
+
+test('saves from the first version of the game are refused and marked old, so the title can explain', () => {
+  for (const v of [1, 2]) {
+    const raw = { v, party: [{ id: 'mossling', lv: 9, xp: 3, hp: 20, moves: ['leaf'], uid: 'a' }], caught: ['mossling'], jars: 4, x: 3, y: 3 };
+    assert.ok(SaveFormat.isOld(raw));
+    const r = SaveFormat.load(raw, world);
+    assert.equal(r.ok, false);
+    assert.equal(r.old, true);
+  }
+  assert.ok(!SaveFormat.isOld(SaveFormat.serialize(stateWith(['embit']))));
 });
 
 test('broken saves are refused, not half loaded', () => {
-  assert.equal(SaveFormat.parse('', map).ok, false);
-  assert.equal(SaveFormat.parse('{nope', map).ok, false);
-  assert.equal(SaveFormat.parse('null', map).ok, false);
-  assert.equal(SaveFormat.parse(JSON.stringify({ v: 2, party: [] }), map).ok, false);
-  assert.equal(SaveFormat.parse(JSON.stringify({ v: 2, party: [{ id: 'dragon', lv: 5 }] }), map).ok, false);
+  const v = SaveFormat.VERSION;
+  assert.equal(SaveFormat.parse('', world).ok, false);
+  assert.equal(SaveFormat.parse('{nope', world).ok, false);
+  assert.equal(SaveFormat.parse('null', world).ok, false);
+  assert.equal(SaveFormat.parse(JSON.stringify({ party: [{ id: 'embit', lv: 5 }] }), world).ok, false);
+  assert.equal(SaveFormat.parse(JSON.stringify({ v, party: [] }), world).ok, false);
+  assert.equal(SaveFormat.parse(JSON.stringify({ v, party: [{ id: 'dragon', lv: 5 }] }), world).ok, false);
 });
 
 test('damaged details are repaired: bad numbers, unknown ids, an all-fainted team, a spot inside a wall', () => {
   const raw = SaveFormat.serialize(stateWith(['embit', 'breezel']));
   raw.party[0].hp = 0; raw.party[1].hp = 0;
   raw.party[1].moves = ['gust', 'fireball'];
-  raw.jars = -5; raw.clock = 99999; raw.x = 0; raw.y = 0;
+  raw.bag = { jar: -5, bun: 'lots' }; raw.coins = 1e12; raw.clock = 99999;
+  raw.map = 'campus'; raw.x = 0; raw.y = 0;
   raw.caught = ['embit', 'unicorn'];
-  raw.lore = ['hearthstone', 'made-up'];
+  raw.lore = ['protocol', 'made-up'];
+  raw.caches = ['groveCache', 'treasure'];
+  raw.cleared = ['grove:36,20', 'nowhere:1,1', 'drop table'];
+  raw.boulders = { cave: [[1, 1]], nowhere: [[1, 1]] };
+  raw.rest = { map: 'moon', x: 1, y: 1 };
   raw.stats = { totalSec: 'lots', stops: [{ day: 'yesterday' }] };
-  const r = SaveFormat.load(raw, map);
+  const r = SaveFormat.load(raw, world);
   assert.ok(r.ok);
   const s = r.state;
   assert.ok(s.party.some((m) => m.hp > 0), 'someone can fight');
   assert.deepEqual(s.party[1].moves, ['gust']);
-  assert.equal(s.jars, 0);
+  assert.deepEqual(s.bag, { jar: 0, bun: 0, broth: 0 });
+  assert.equal(s.coins, 0);
   assert.equal(s.clock, D.WORLD.startClock);
-  assert.ok(World.walkable(map, s.x, s.y, s), 'moved out of the wall');
+  assert.deepEqual(s.rest, D.WORLD.rest);
+  assert.ok(World.walkable(world, s, s.map, s.x, s.y), 'moved out of the wall');
   assert.ok(!s.caught.has('unicorn') && s.caught.has('breezel'), 'owned creatures count as caught');
-  assert.deepEqual([...s.lore], ['hearthstone']);
+  assert.deepEqual([...s.lore], ['protocol']);
+  assert.deepEqual([...s.caches], ['groveCache']);
+  assert.deepEqual([...s.cleared], ['grove:36,20']);
+  assert.deepEqual(s.boulders, {}, 'boulder lists of the wrong size are dropped');
   assert.equal(s.stats.totalSec, 0);
   assert.equal(s.stats.stops.length, 0);
 });
 
-test('a version 1 save keeps its creatures and starts the story', () => {
-  const raw = { v: 1, party: [{ id: 'mossling', lv: 9, xp: 3, hp: 20, moves: ['leaf'], uid: 'a' }], caught: ['mossling'], seen: ['mossling'], jars: 4, x: 3, y: 3 };
-  const r = SaveFormat.load(raw, map);
-  assert.ok(r.ok);
-  assert.equal(r.state.party[0].lv, 9);
-  assert.deepEqual([r.state.x, r.state.y], [D.WORLD.start.x, D.WORLD.start.y]);
-  assert.equal(r.state.flags.size, 0);
+test('a fresh game starts in the dorm with nothing caught and the starting bag', () => {
+  const s = SaveFormat.freshState();
+  assert.equal(s.party.length, 0);
+  assert.deepEqual([s.map, s.x, s.y], [D.WORLD.startMap, D.WORLD.start.x, D.WORLD.start.y]);
+  assert.ok(World.walkable(world, s, s.map, s.x, s.y));
+  assert.equal(s.coins, D.WORLD.startCoins);
+  assert.equal(s.bag.bun, D.WORLD.startBuns);
 });
 
 /* ---------- the account save, with fake storage and a fake Claude account ---------- */
@@ -89,7 +117,7 @@ function fakeAccount(doc, opts = {}) {
     claude: { async use(k) { return k === 'db' ? { doc: () => ref } : { id: async () => 'u1' }; } },
   };
 }
-const saveOf = (savedAt, lv) => ({ v: 2, savedAt, party: [{ id: 'embit', lv, xp: 0, hp: 10, moves: ['nudge'], uid: 'x' }] });
+const saveOf = (savedAt, lv) => ({ v: SaveFormat.VERSION, savedAt, party: [{ id: 'embit', lv, xp: 0, hp: 10, moves: ['nudge'], uid: 'x' }] });
 const flush = () => new Promise((r) => setImmediate(r));
 
 test('with no account, saves go to this device only', async () => {

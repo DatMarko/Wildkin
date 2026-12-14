@@ -106,15 +106,15 @@ test('running away gets easier with each try and with speed', () => {
 });
 
 test('levelling: XP carries over, moves are learned at the right level, four moves at most', () => {
-  const m = mon('embit', 5);
-  const ev = Rules.addXp(m, Rules.xpNeed(5) + 3);
-  assert.equal(m.lv, 6);
+  const m = mon('embit', 6);
+  const ev = Rules.addXp(m, Rules.xpNeed(6) + 3);
+  assert.equal(m.lv, 7);
   assert.equal(m.xp, 3);
   assert.deepEqual(ev.map((e) => e.type), ['level', 'learn']);
   assert.ok(m.moves.includes('glow'));
   // a big gain climbs several levels in one go and keeps the move list legal
   Rules.addXp(m, 5000);
-  assert.ok(m.lv > 11);
+  assert.ok(m.lv > 12);
   assert.ok(m.moves.length <= Rules.MAX_MOVES);
   assert.ok(m.moves.includes('sunburst'));
   assert.equal(m.hp <= Rules.maxHp(m), true);
@@ -134,39 +134,49 @@ test('wild creatures never use a stat move that is already at its cap', () => {
   assert.ok(used > 0);
 });
 
-test('encounters: every zone row is a real species with a sane level range', () => {
-  for (const [z, zone] of Object.entries(D.ZONES)) {
-    for (const row of zone.table) {
-      assert.ok(D.SPECIES_BY_ID[row[0]], `${z}: ${row[0]}`);
-      assert.ok(row[1] > 0 && row[2] >= 1 && row[3] >= row[2] && row[3] <= D.WORLD.maxLevel, `${z}: ${row}`);
-      if (row[4]) for (const ph of row[4]) assert.ok(D.PHASE_IDS.includes(ph), `${z}: phase ${ph}`);
+test('encounters: every table is on a real map tile, with real species and a sane level range', () => {
+  const Maps = require('../js/maps.js');
+  for (const [key, table] of Object.entries(D.ENCOUNTERS)) {
+    const [map, tile] = key.split('/');
+    assert.ok(Maps.MAPS[map], key + ': unknown map');
+    assert.ok(Maps.MAPS[map].rows.some((r) => r.includes(tile)), key + ': that tile is not on the map');
+    for (const row of table) {
+      assert.ok(D.SPECIES_BY_ID[row[0]], `${key}: ${row[0]}`);
+      assert.ok(row[1] > 0 && row[2] >= 1 && row[3] >= row[2] && row[3] <= D.WORLD.maxLevel, `${key}: ${row}`);
+      if (row[4]) for (const ph of row[4]) assert.ok(D.PHASE_IDS.includes(ph), `${key}: phase ${ph}`);
     }
   }
 });
 
-test('encounters: time of day decides who is out', () => {
-  const ids = (z, ph) => Rules.zoneRows(z, ph).map((r) => r[0]);
-  assert.ok(!ids(',', 'morning').includes('embit'));
-  assert.ok(ids(',', 'evening').includes('embit'));
-  assert.ok(ids(';', 'night').includes('tidewyrm'));
-  assert.ok(!ids(';', 'afternoon').includes('tidewyrm'));
-  assert.ok(ids('"', 'morning').includes('solune'));
-  assert.equal(Rules.pickEncounter('#', 'morning', Rules.makeRng(1)), null, 'a tile with no zone has no creatures');
+test('encounters: time of day and story flags decide who is out', () => {
+  const none = new Set();
+  const ids = (k, ph, f) => Rules.zoneRows(k, ph, f || none).map((r) => r[0]);
+  assert.ok(!ids('town/,', 'morning').includes('embit'));
+  assert.ok(ids('town/,', 'evening').includes('embit'));
+  assert.ok(ids('lakeshore/;', 'night').includes('tidewyrm'));
+  assert.ok(!ids('lakeshore/;', 'afternoon').includes('tidewyrm'));
+  // one of Ren's twelve only turns up in the wild after the first one is caught
+  assert.ok(!ids('meadow/,', 'morning').includes('breezel'));
+  assert.ok(ids('meadow/,', 'morning', new Set(['gotBreezel'])).includes('breezel'));
+  assert.equal(Rules.pickEncounter('town/.', 'morning', none, Rules.makeRng(1)), null, 'a path has no creatures');
   const rng = Rules.makeRng(9);
   for (let i = 0; i < 300; i++) {
-    const e = Rules.pickEncounter('%', 'afternoon', rng);
-    const row = D.ZONES['%'].table.find((r) => r[0] === e.id);
+    const e = Rules.pickEncounter('quarry/&', 'afternoon', none, rng);
+    const row = D.ENCOUNTERS['quarry/&'].find((r) => r[0] === e.id);
     assert.ok(e.lv >= row[2] && e.lv <= row[3]);
   }
 });
 
-test('encounters: grace steps after a battle, and the rate is about one in eight steps', () => {
-  assert.equal(Rules.encounterCheck(',', 2, () => 0), false);
-  assert.equal(Rules.encounterCheck('.', 0, () => 0), false, 'paths are safe');
+test('encounters: grace steps after a battle, and the rate is about one in ten steps', () => {
+  assert.equal(Rules.encounterCheck('town/,', 2, () => 0), false);
+  assert.equal(Rules.encounterCheck('town/.', 0, () => 0), false, 'paths are safe');
   const rng = Rules.makeRng(21);
   let n = 0;
-  for (let i = 0; i < 10000; i++) if (Rules.encounterCheck(',', 0, rng)) n++;
-  assert.ok(Math.abs(n / 10000 - Rules.ENCOUNTER_CHANCE) < 0.015, `rate ${n / 10000}`);
+  for (let i = 0; i < 10000; i++) if (Rules.encounterCheck('town/,', 0, rng)) n++;
+  assert.ok(Math.abs(n / 10000 - D.ENCOUNTER_RATE.default) < 0.015, `rate ${n / 10000}`);
+  let c = 0;
+  for (let i = 0; i < 10000; i++) if (Rules.encounterCheck('cave/r', 0, rng)) c++;
+  assert.ok(c < n, 'the cave is quieter than the grass');
 });
 
 test('bad input is refused loudly instead of corrupting a creature', () => {

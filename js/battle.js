@@ -10,18 +10,18 @@
 
   const sp = (m) => Rules.species(m.id);
   const myMon = () => G.party[B.meIdx];
-  const nameOf = (side) => (side === 'foe' ? 'The wild ' + sp(B.wild).name : sp(myMon()).name);
+  const nameOf = (side) => (side === 'foe' ? (B.trainer ? B.trainer + '\'s ' : 'The wild ') + sp(B.wild).name : sp(myMon()).name);
   const center = (side) => { const P = Scene.S.pos[side]; return [P.x + B.anim[side].x, P.y - P.s * 0.4]; };
 
   function refreshBoxes() {
     const w = B.wild, wf = w.hp / Rules.maxHp(w);
-    el.foeName.textContent = sp(w).name; el.foeLv.textContent = 'Lv ' + w.lv; UI.typeBadge(el.foeType, sp(w).type);
+    el.foeName.textContent = sp(w).name; el.foeLv.textContent = 'Lv' + w.lv; UI.typeBadge(el.foeType, sp(w).type);
     el.foeHp.style.width = wf * 100 + '%'; el.foeHp.style.background = UI.hpColor(wf);
-    el.foeCaught.style.visibility = G.caught.has(w.id) ? 'visible' : 'hidden';
+    el.foeCaught.style.visibility = G.caught.has(w.id) && !B.trainer ? 'visible' : 'hidden';
     const m = myMon();
     if (!m) return;
     const mf = m.hp / Rules.maxHp(m);
-    el.myName.textContent = sp(m).name; el.myLv.textContent = 'Lv ' + m.lv; UI.typeBadge(el.myType, sp(m).type);
+    el.myName.textContent = sp(m).name; el.myLv.textContent = 'Lv' + m.lv; UI.typeBadge(el.myType, sp(m).type);
     el.myHp.style.width = mf * 100 + '%'; el.myHp.style.background = UI.hpColor(mf);
     el.myHpText.textContent = m.hp + ' / ' + Rules.maxHp(m) + ' HP';
     el.myXp.style.width = Math.min(1, m.xp / Rules.xpNeed(m.lv)) * 100 + '%';
@@ -49,16 +49,37 @@
     }).concat([{ label: 'Back', back: true, wide: true, on: back }]);
   }
 
-  function teamButtons(res, back, includeCurrent) {
+  function teamButtons(res, back, includeCurrent, hurtOnly) {
     const list = [];
     for (let i = 0; i < G.party.length; i++) {
       const p = G.party[i];
       if ((i === B.meIdx && !includeCurrent) || p.hp <= 0) continue;
+      if (hurtOnly && p.hp >= Rules.maxHp(p)) continue;
       const f = p.hp / Rules.maxHp(p);
       list.push({ label: sp(p).name + ' Lv' + p.lv, sub: p.hp + '/' + Rules.maxHp(p), color: f > 0.5 ? '#6ee08a' : '#ffc14d', on: () => res(i) });
     }
     if (back) list.push({ label: 'Back', back: true, wide: true, on: back });
     return list;
+  }
+
+  function bagButtons(res, back) {
+    const bag = G.bag, list = [];
+    list.push({ label: 'Specimen jar', sub: 'x' + (bag.jar || 0), color: '#cfe8f0', disabled: !(bag.jar > 0),
+      on: () => (B.trainer ? noJar(back) : res({ type: 'jar' })) });
+    const items = ['bun', 'broth'];
+    for (let i = 0; i < items.length; i++) {
+      const k = items[i], it = D.ITEMS[k];
+      list.push({ label: it.name, sub: 'x' + (bag[k] || 0), color: '#f8d878', disabled: !(bag[k] > 0),
+        on: () => { el.log.textContent = 'Give the ' + it.name.toLowerCase() + ' to which creature?'; setActions(teamButtons((idx) => res({ type: 'item', item: k, idx }), back, true, true)); } });
+    }
+    list.push({ label: 'Back', back: true, wide: true, on: back });
+    return list;
+  }
+
+  async function noJar(back) {
+    el.actions.innerHTML = '';
+    await UI.msg('That one belongs to ' + B.trainer + '. A jar won\'t take it.', 1300);
+    back();
   }
 
   function chooseAction() {
@@ -69,9 +90,9 @@
         const others = G.party.filter((p, i) => i !== B.meIdx && p.hp > 0).length;
         setActions([
           { label: 'Fight', on: () => { el.log.textContent = 'Pick a move.'; setActions(moveButtons(m, res, root), 'moves4'); } },
-          { label: 'Glow Jar', sub: 'x' + G.jars, color: '#ffd36b', on: () => res({ type: 'jar' }), disabled: G.jars <= 0 },
+          { label: 'Bag', sub: 'jars x' + (G.bag.jar || 0), color: '#cfe8f0', on: () => { el.log.textContent = 'Use what?'; setActions(bagButtons(res, root)); } },
           { label: 'Team', on: () => { el.log.textContent = 'Switch to which creature?'; setActions(teamButtons((i) => res({ type: 'swap', idx: i }), root, false)); }, disabled: others === 0 },
-          { label: 'Run', on: () => res({ type: 'run' }) },
+          { label: 'Run', on: () => res({ type: 'run' }), disabled: !!B.trainer },
         ]);
       };
       root();
@@ -89,7 +110,7 @@
     B.meIdx = idx; B.st.me.atk = 0; B.st.me.def = 0; B.joined.add(G.party[idx].uid);
     refreshBoxes();
     const a = B.anim.me; a.s = 0; a.a = 1; a.x = 0; a.y = 0;
-    await UI.msg('Go, ' + sp(myMon()).name + '!', 500);
+    await UI.msg('Go, ' + sp(myMon()).name + '!', 600);
     await animate(0.35, (k) => { a.s = ease(k); });
   }
 

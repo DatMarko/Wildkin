@@ -16,7 +16,7 @@
   const MAX_STAGE = 2;
   const MAX_MOVES = 4;
   const CRIT_CHANCE = 0.06;
-  const ENCOUNTER_CHANCE = 0.12;
+  const ENCOUNTER_CHANCE = 0.1; // the default; data.js ENCOUNTER_RATE can override it per table
 
   /* ---------- small helpers ---------- */
   function clamp(v, lo, hi) {
@@ -252,18 +252,18 @@
     return weights.length - 1;
   }
 
-  /** The rows of a zone's table that can appear in this part of the day. */
-  function zoneRows(zoneChar, phaseId) {
-    const zone = D.ZONES[zoneChar];
-    if (!zone) return [];
-    return zone.table.filter((row) => !row[4] || row[4].includes(phaseId));
+  /** The rows of an encounter table that can appear now. key is 'map/tile'. flags: the story flags set so far. */
+  function zoneRows(key, phaseId, flags) {
+    const table = D.ENCOUNTERS[key];
+    if (!table) return [];
+    return table.filter((row) => (!row[4] || row[4].includes(phaseId)) && (!row[5] || (flags && flags.has(row[5]))));
   }
 
   /** Which creature appears, or null if this tile has no wild creatures right now. */
-  function pickEncounter(zoneChar, phaseId, rng) {
+  function pickEncounter(key, phaseId, flags, rng) {
     checkRng(rng);
     check(D.PHASE_IDS.includes(phaseId), 'unknown phase ' + phaseId);
-    const rows = zoneRows(zoneChar, phaseId);
+    const rows = zoneRows(key, phaseId, flags);
     if (!rows.length) return null;
     const row = rows[pickIndex(rows.map((r) => r[1]), rng)];
     const lv = row[2] + Math.floor(rng() * (row[3] - row[2] + 1));
@@ -271,10 +271,11 @@
   }
 
   /** Should stepping onto this tile start a battle? */
-  function encounterCheck(zoneChar, grace, rng) {
+  function encounterCheck(key, grace, rng) {
     checkRng(rng);
-    if (!D.ZONES[zoneChar] || grace > 0) return false;
-    return rng() < ENCOUNTER_CHANCE;
+    if (!D.ENCOUNTERS[key] || grace > 0) return false;
+    const rate = D.ENCOUNTER_RATE[key] || D.ENCOUNTER_RATE.default;
+    return rng() < rate;
   }
 
   return {

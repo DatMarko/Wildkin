@@ -51,11 +51,34 @@
     level: () => seq([5, 6, 7, 8, 10], 0.07, 0.18, 'square', 0.035),
     item: () => seq([7, 9], 0.08, 0.18, 'sine', 0.05),
     win: () => seq([5, 7, 9, 10, 9, 10], 0.12, 0.3, 'square', 0.035),
+    jump: () => tone(220, 0.16, 'square', 0.03, 1.8),
+    door: () => { noise(0.08, 0.04, 300); tone(180, 0.1, 'triangle', 0.04, 0.8, 0.05); },
+    rustle: () => noise(0.07, 0.025, 3000),
+    alert: () => seq([8, 10], 0.06, 0.1, 'square', 0.04),
+    ability: () => seq([3, 5, 8], 0.07, 0.16, 'triangle', 0.05),
+    shove: () => { noise(0.18, 0.05, 200); tone(90, 0.2, 'triangle', 0.05, 0.8); },
   };
+
+  /* A short jingle for each kind of place, played when Ren enters it. */
+  const ZONES = {
+    outdoor: [[0, 2, 4, 7], 0.11, 0.2, 'triangle', 0.03],
+    town: [[4, 5, 7, 9], 0.11, 0.2, 'triangle', 0.03],
+    room: [[7, 4], 0.12, 0.18, 'sine', 0.04],
+    cave: [[2, 1, 0], 0.18, 0.3, 'sine', 0.04],
+    lab: [[9, 8, 6, 9], 0.1, 0.18, 'square', 0.02],
+  };
+  const ZONE_OF = { campus: 'town', town: 'town', millbrook: 'town', cave: 'cave', lab: 'lab' };
+  /** Play the jingle for a map. isRoom: the map is an inside space. */
+  function zone(mapId, isRoom) {
+    const kind = ZONE_OF[mapId] || (isRoom ? 'room' : 'outdoor');
+    const z = ZONES[kind];
+    seq(z[0], z[1], z[2], z[3], z[4]);
+  }
 
   WK.Sound = {
     wake,
     play(name) { if (fx[name]) fx[name](); },
+    zone,
     get muted() { return muted; },
     toggle() { muted = !muted; try { localStorage.setItem('wildkin-muted', muted ? '1' : '0'); } catch (e) { /* ignore */ } return muted; },
   };

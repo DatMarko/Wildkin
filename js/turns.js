@@ -22,13 +22,13 @@
     Rules.hurt(d, r.dmg);
     if (other === 'foe' && B.opts.unfaintable && d.hp <= 0) d.hp = 1;
     const T = B.anim[other];
-    await animate(0.32, (k) => { T.x = Math.sin(k * Math.PI * 6) * 7 * (1 - k); });
+    await animate(0.32, (k) => { T.x = Math.round(Math.sin(k * Math.PI * 6) * 3 * (1 - k)); });
     C.refreshBoxes();
     await wait(250);
     if (r.crit) await UI.msg('A lucky hit!', 800);
     if (r.eff > 1) await UI.msg('It\'s super effective!', 1000);
     else if (r.eff < 1) await UI.msg('It\'s not very effective...', 1000);
-    if (other === 'foe' && B.opts.unfaintable && d.hp === 1) await UI.msg(C.sp(d).name + ' flickers, but will not fade. It is waiting for you.', 1600);
+    if (other === 'foe' && B.opts.unfaintable && d.hp === 1) await UI.msg(C.sp(d).name + ' is worn out, but it won\'t go down. It might fit in a jar now.', 1600);
   }
 
   async function doSupport(side, a, mv) {
@@ -68,7 +68,7 @@
   }
 
   async function grantXp() {
-    const B = C.B, G = C.G, gain = Rules.xpGain(B.wild);
+    const B = C.B, G = C.G, gain = Math.round(Rules.xpGain(B.wild) * (B.trainer ? 1.5 : 1));
     for (let i = 0; i < G.party.length; i++) {
       const m = G.party[i];
       if (!B.joined.has(m.uid) || m.hp <= 0) continue;
@@ -90,15 +90,17 @@
     const B = C.B, G = C.G;
     if (B.wild.hp <= 0) {
       await faintAnim('foe');
-      await UI.msg(C.nameOf('foe') + ' fainted.', 900);
+      await UI.msg(C.nameOf('foe') + ' is out of the fight.', 900);
       await grantXp();
-      return 'won';
+      if (B.foeIdx + 1 >= B.foes.length) return 'won';
+      await nextFoe();
+      return null;
     }
     if (C.myMon().hp > 0) return null;
     await faintAnim('me');
-    await UI.msg(C.sp(C.myMon()).name + ' fainted!', 1000);
+    await UI.msg(C.sp(C.myMon()).name + ' can\'t go on!', 1000);
     if (!G.party.some((p) => p.hp > 0)) {
-      await UI.msg('You have no creatures left who can battle...', 1400);
+      await UI.msg('Ren has no creatures left who can fight.', 1400);
       return 'lost';
     }
     const idx = await C.chooseForced();
@@ -106,6 +108,17 @@
     await C.sendOut(idx);
     B.swappedByFaint = true;
     return null;
+  }
+
+  /** A trainer sends out their next creature. */
+  async function nextFoe() {
+    const B = C.B, A = B.anim.foe;
+    B.foeIdx += 1; B.wild = B.foes[B.foeIdx]; B.st.foe.atk = 0; B.st.foe.def = 0;
+    A.x = 0; A.y = 0; A.a = 1; A.s = 0;
+    C.refreshBoxes();
+    await UI.msg(B.trainer + ' sends out ' + C.sp(B.wild).name + '.', 900);
+    await animate(0.35, (k) => { A.s = ease(k); });
+    B.swappedByFaint = true;
   }
 
   WK.Turns = { doMove, foeMove, grantXp, resolveFaints, rng, animate, wait, ease, lerp, fx };

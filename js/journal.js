@@ -1,6 +1,7 @@
-/* Wildkin: the journal. Quests (the main story and townsfolk's requests) and the
-   lore you discover around Thistledown. Quest progress is worked out from the
-   story itself, so the journal can never disagree with what happened. */
+/* Wildkin: the journal. Quests (the main story and townsfolk's requests), the notes
+   Ren collects around Thistledown, and the item caches hidden in the world.
+   Quest progress is worked out from the story itself, so the journal can never
+   disagree with what happened. */
 (function (root, factory) {
   'use strict';
   if (typeof module === 'object' && module.exports) { module.exports = factory(require('./check.js'), require('./data.js')); return; }
@@ -9,135 +10,146 @@
 }(typeof globalThis !== 'undefined' ? globalThis : this, function (Check, D) {
   'use strict';
   const { check, isObject } = Check;
-  const W = D.WORLD;
-  const TRAIL_NEEDS = 6;        // traces of Gran to find for "Ada's trail"
-  const TRAIL_REWARD = 5;       // Glow Jars for finishing it
   const MAX_LORE = 64;
+  const TRAINER_COUNT = 18;     // the townsfolk trainers in people.js
 
-  const has = (s, id) => s.caught.has(id);
   const flag = (s, k) => s.flags.has(k);
   const count = (s) => s.caught.size;
+  function hasType(s, type) {
+    let found = false;
+    s.caught.forEach((id) => { if (D.SPECIES_BY_ID[id] && D.SPECIES_BY_ID[id].type === type) found = true; });
+    return found;
+  }
+  function beatenTrainers(s) {
+    let n = 0;
+    s.beaten.forEach((id) => { if (id.indexOf('teo') !== 0) n += 1; });
+    return n;
+  }
 
-  /* ---------------- lore ----------------
-     src says where an entry is found: 'sign:x,y', 'door:x,y', 'thing:<tile>',
-     'spot:x,y' (a hidden place that sparkles until read) or 'flag:<story flag>'. */
+  /* ---------------- notes ----------------
+     src says where a note is found: 'sign:<sign id>', 'thing:<map>:<tile>',
+     'spot:<map>:x,y' (a place that sparkles until read) or 'flag:<story flag>'. */
   const LORE = [
-    { id: 'hearthstone', title: 'The Hearthstone', tag: 'town', src: 'sign:30,23',
-      text: 'The first settlers carried a single coal over the hills in a clay pot and set it in a ring of quarry stone. The town says the fire has never gone out in three hundred years. Nadia says that is "broadly true, with an asterisk about 1911."' },
-    { id: 'college', title: 'Make, and be made by making', tag: 'town', src: 'sign:28,35',
-      text: 'Thistledown College began as a mill workers\' night school. Its motto was carved by the first teacher, a weaver, who believed you only understand a thing once you have made one yourself.' },
-    { id: 'memorial', title: 'Those who climbed it with us', tag: 'town', src: 'sign:33,9',
-      text: 'Lantern Hill is where the town goes to remember. Families climb it on the anniversary of a loss and leave a lantern on the wall. Ren and Gran climbed it every summer. He has not been up since the funeral.' },
-    { id: 'groveSign', title: 'Closed since 1974', tag: 'ada', src: 'sign:23,11',
-      text: 'Under the "Protected woodland" sign, an older plate, half rusted: "Closed by order of the College, autumn 1974." The same year as the box Gran asked Nadia for every Thursday.' },
-    { id: 'quarry', title: 'Where the Hearthstone came from', tag: 'town', src: 'sign:48,28',
-      text: 'Every stone in the Hearthstone ring was cut here. Quarry workers say the stones stay warm long after sunset, and that the gravel sometimes moves when nobody is looking.' },
-    { id: 'millSign', title: 'Millbrook Mill', tag: 'town', src: 'sign:13,28',
-      text: 'The mill closed in 1987 when the wheel cracked. Tomas, Marta\'s husband, was its last miller. He kept the key on a string around his neck until the day he died.' },
-    { id: 'millDoor', title: 'A + B', tag: 'ada', src: 'door:11,25',
-      text: 'The carving is old, the letters cut with a pocket knife. A small moth is scratched beside them, the same shape as the moth on Gran\'s last page.' },
-    { id: 'culture', title: 'Culture C-31', tag: 'ada', src: 'door:20,41',
-      text: 'A label on the overturned flask: "C-31. Continued from the 1974 line, A.A." Professor Varga\'s culture was grown from something Gran started fifty years ago.' },
-    { id: 'bramPhoto', title: 'The photo on Bram\'s mantel', tag: 'ada', src: 'door:37,33',
-      text: 'Two teenagers on Lantern Hill, squinting into the sun. The boy holds a bird book upside down. The girl holds a sketchbook. Ren knows that sketchbook. He knows that smile.' },
-    { id: 'pebble', title: 'A pebble in the fountain', tag: 'ada', src: 'thing:O',
-      text: 'Among the wishing pebbles, one is older than the rest, the ink faded brown: "Let them stay drawings. A." Somebody wished for that, a long time ago, and meant it.' },
-    { id: 'tomasBench', title: 'Tomas\'s bench', tag: 'town', src: 'spot:35,25',
-      text: 'A small brass plate: "For Tomas, who lit the oven first." The wood is worn smooth in one place, where someone sits every evening and talks to nobody you can see.' },
-    { id: 'standingStone', title: 'REN + GRAN WERE HERE', tag: 'ada', src: 'spot:40,17',
-      text: 'Scratched into the meadow stone in wobbly capitals, with the date underneath. Ren was seven. Gran let him use her good penknife and pretended not to watch his fingers.' },
-    { id: 'pierPost', title: 'The last post', tag: 'ada', src: 'spot:53,14',
-      text: 'Notches on the end post of Marlo\'s pier, one for every summer evening of fishing. Next to them, carved neatly: "Fish caught: 0. A + M." Gran never did care about the fish.' },
-    { id: 'oldTree', title: 'The oldest tree', tag: 'ada', src: 'spot:12,4',
-      text: 'Deep in the grove, a tree so old its bark has folded around a carving. A moth, wings open, and a date: 1974. Something has been rubbing against it at night, and the bark is warm.' },
-    { id: 'fossil', title: 'A stone that should not exist', tag: 'mystery', src: 'spot:58,31',
-      text: 'A fossil in the quarry rock, millions of years old. A little beetle in a pebble shell, a gem on its back. It is exactly Pebblit. Ren drew Pebblit himself when he was nine, to guard Gran\'s pebble jar. Or he thought he did. Gran was the one who suggested the gem.' },
-    { id: 'lantern', title: 'The lanterns nobody lights', tag: 'mystery', src: 'spot:28,4',
-      text: 'There is no wick and no oil in this lantern, and the glass is warm. The town has always said the hill lanterns light themselves for the people who are missed. Ren never believed it until tonight.' },
-    { id: 'thursdays', title: 'Thursdays at the library', tag: 'ada', src: 'flag:metNadia',
-      text: 'Every Thursday for years, Gran asked Nadia for the same archive box: 1974. She would read for an hour, put it back exactly as it was, and buy Nadia a lemon cake on the way out.' },
-    { id: 'clipping', title: 'College lab fire', tag: 'ada', src: 'flag:nadiaArchive',
-      text: 'A 1974 newspaper clipping: a fire in the college biology lab, nobody hurt, a research student resigns. The photo shows a young woman with Ren\'s eyes. In pencil: "Some things are better kept as drawings."' },
-    { id: 'bramGrove', title: 'Bram and the old trees', tag: 'ada', src: 'flag:metBram',
-      text: 'Bram says he and Gran came to the grove when they were young. She drew the old trees. He pretended to be interested in birds. He has never said what happened in 1974, and Ren has not asked.' },
-    { id: 'marlosDaughter', title: 'The serpent drawing', tag: 'town', src: 'flag:marloSaw',
-      text: 'Marlo\'s daughter drew the lake serpent for him when she was six. He taped it inside his window and fished for it for thirty-two years. Tonight he is calling her to say it was real.' },
-    { id: 'martasOven', title: 'Someone else to keep it warm', tag: 'town', src: 'flag:martaEmbit',
-      text: 'For thirty years, Tomas lit the bakery oven before dawn so Marta would wake to a warm kitchen. For one week after the pages came alive, something else did.' },
-    { id: 'gransNote', title: 'The inside back cover', tag: 'ada', src: 'flag:ending',
-      text: '"Keep making things. Look after them. And let them go when they need to go. That is the whole job." Under the note, the stubs of twelve more pages, torn out long ago.' },
-    { id: 'townRemembers', title: 'What the town remembers', tag: 'ada', src: 'flag:trailDone',
-      text: 'A carving, a photo, a pebble, a fossil-warm tree. Gran is all over Thistledown, in places Ren walked past every day. She was not hiding her story. She was leaving it where he could find it, once he was ready to look.' },
+    { id: 'protocol', title: 'Lab protocol, page 3', tag: 'lab', src: 'thing:lab:k',
+      text: 'Incubator door to remain closed at all times. Underlined twice by Prof. Varga. Underneath, in Ren\'s writing: "fan rattles above 37, check with facilities".' },
+    { id: 'plate', title: 'The plate map', tag: 'lab', src: 'thing:lab:I',
+      text: 'A 24-well plate. Ren loaded wells 1 to 12 with his samples and a drop of growth medium. Wells 13 to 24 should be blank. They are empty, but there are dried rings in every one.' },
+    { id: 'medium', title: 'Growth medium', tag: 'lab', src: 'flag:hasStarter',
+      text: 'Varga\'s medium is a modified broth meant to speed up cell division in plant tissue. It was never meant for mixed samples. Ren mixed his samples. Every batch kept the traits of what it was grown from.' },
+    { id: 'budding', title: 'Why there are so many', tag: 'lab', src: 'flag:gotBreezel',
+      text: 'The creatures bud. A healthy one splits off a smaller copy every few days if it is well fed. One escapee per tube is now a few dozen per batch. Ren only needs one of each batch to log.' },
+    { id: 'jars', title: 'Why the jars work', tag: 'lab', src: 'flag:teo1',
+      text: 'Specimen jars are lined with a film of dried medium. Tired creatures climb in to feed and fall asleep. A creature at full strength ignores the smell and walks off.' },
+    { id: 'bakery', title: 'Marta\'s bakery', tag: 'town', src: 'sign:townSquare',
+      text: 'Marta has run the bakery on the square for twenty-two years. Her oven is a brick one from the 1950s. It holds heat overnight, which is why the ash ones like it.' },
+    { id: 'mill', title: 'Millbrook Mill', tag: 'town', src: 'sign:millSign',
+      text: 'Gus took over the mill from his uncle. It still grinds flour for the bakery. The race was dredged in spring, so the silt there is fresh and full of reed roots.' },
+    { id: 'quarry', title: 'The old quarry', tag: 'town', src: 'sign:quarrySign',
+      text: 'Limestone, cut here since the 1800s. Dana\'s crew now mostly sells gravel. The north cave is the end of an old seam, and it holds a steady temperature all year.' },
+    { id: 'lanterns', title: 'The hill lanterns', tag: 'town', src: 'sign:hillSign',
+      text: 'The council fitted Lantern Hill with lamps that switch on when it gets dark. They switch on when anything blocks the sensor for long enough. Large moths, for example.' },
+    { id: 'survey', title: 'Survey marker', tag: 'town', src: 'spot:meadow:16,6',
+      text: 'A brass survey disc set in the rock, dated 1962. Something has chewed the edge. The tooth marks are small and very even.' },
+    { id: 'fossil', title: 'Shell in the limestone', tag: 'town', src: 'spot:quarry:5,9',
+      text: 'A fossil shell in the quarry wall. Ren\'s quarry sample came from grit at the bottom of this face. A ground beetle got into the tube with it.' },
+    { id: 'pier', title: 'Marlo\'s depth notes', tag: 'town', src: 'spot:lakeshore:22,27',
+      text: 'Pencil marks on the post: lake depth by month. Every mark is labelled "eel?" since Tuesday.' },
+    { id: 'sensor', title: 'Lamp sensor', tag: 'lab', src: 'spot:hill:8,5',
+      text: 'The light sensor on this lamp is covered in fine grey scales. Moth scales. A lot of them.' },
+    { id: 'oak', title: 'The old oak', tag: 'town', src: 'thing:grove:Z',
+      text: 'The bark sample for batch ten came from a fallen branch of this oak. The tree has a smooth patch at shoulder height now, where something large leans every night.' },
+    { id: 'osei', title: 'Note from Dr. Osei', tag: 'lab', src: 'thing:library:k',
+      text: 'A library slip, returned late: "R. Adair. Field Methods in Small Mammal Ecology". Someone has written in the margin of chapter 4: "jars, not traps".' },
+    { id: 'wells', title: 'Twelve more wells', tag: 'lab', src: 'flag:ending',
+      text: 'Prof. Varga ran the rings in wells 13 to 24 under the microscope. They are not dried medium. They are shed skins, very small, from twelve things nobody has logged yet.' },
   ];
   const LORE_BY_ID = {};
   for (let i = 0; i < LORE.length; i++) LORE_BY_ID[LORE[i].id] = LORE[i];
 
-  /** Hidden places: 'x,y' of the tile you face -> lore id. They sparkle until read. */
+  /** Places that sparkle until read: 'map:x,y' of the tile you face -> note id. */
   const SPOTS = {};
   for (let i = 0; i < LORE.length; i++) if (LORE[i].src.indexOf('spot:') === 0) SPOTS[LORE[i].src.slice(5)] = LORE[i].id;
 
-  const TRAIL_IDS = LORE.filter((l) => l.tag === 'ada' && l.id !== 'gransNote' && l.id !== 'townRemembers').map((l) => l.id);
-  function trailFound(s) {
-    let n = 0;
-    for (let i = 0; i < TRAIL_IDS.length; i++) if (s.lore.has(TRAIL_IDS[i])) n += 1;
-    return n;
+  /* ---------------- caches ----------------
+     Things lying in the world. Each can be picked up once. */
+  const CACHES = [
+    { id: 'groveCache', map: 'grove', x: 36, y: 30, give: { jar: 3 }, text: 'A campers\' stash under the ferns. Ren takes the specimen jars somebody "borrowed" from the lab.' },
+    { id: 'caveCache', map: 'cave', x: 14, y: 16, give: { broth: 2, coins: 400 }, text: 'An old quarry crate. Two tins of broth and a cash box marked "petty cash, 1998".' },
+    { id: 'tackle', map: 'lakeshore', x: 23, y: 15, give: {}, flag: 'tackle', text: 'A green tackle box, wet. Marlo\'s name is scratched into the lid.' },
+    { id: 'meadowCache', map: 'meadow', x: 4, y: 3, give: { bun: 2 }, text: 'A picnic bag, left behind. Two honey buns, still sealed.' },
+    { id: 'millCache', map: 'millbrook', x: 4, y: 4, give: { jar: 2 }, text: 'Two specimen jars in the long grass. Teo has written his initials on both. Ren keeps them.' },
+    { id: 'quarryCache', map: 'quarry', x: 30, y: 31, give: { broth: 1 }, text: 'A thermos of broth in a hard hat. Rafe\'s, probably.' },
+  ];
+  const CACHES_BY_ID = {};
+  for (let i = 0; i < CACHES.length; i++) CACHES_BY_ID[CACHES[i].id] = CACHES[i];
+
+  /** The unopened cache at map, x, y, or null. */
+  function cacheAt(s, map, x, y) {
+    for (let i = 0; i < CACHES.length; i++) {
+      const c = CACHES[i];
+      if (c.map === map && c.x === x && c.y === y && !s.caches.has(c.id)) return c;
+    }
+    return null;
   }
 
-  /* ---------------- quests ----------------
-     Each step is done when its check says so. A side quest appears once its
-     start check passes, and is complete when every step is done. */
+  /* ---------------- quests ---------------- */
   const step = (text, done) => ({ text, done });
   const QUESTS = [
-    { id: 'main', kind: 'main', title: 'The Lost Pages', giver: 'Gran\'s sketchbook', start: () => true, steps: [
-      step('Find Professor Varga by the Science Hall.', (s) => flag(s, 'metIlse')),
-      step('Catch ' + W.gateNeeds + ' kinds of creature. Try the meadow north of town.', (s) => count(s) >= W.gateNeeds),
-      step('Show Bram at the Old Grove gate what you caught.', (s) => s.gateOpen),
-      step('Catch 8 kinds. The lake reeds, the quarry and the grove are open.', (s) => count(s) >= 8),
-      step('Find Jules at the bakery in the evening. They want to talk.', (s) => flag(s, 'julesTalk')),
-      step('Catch ' + W.finaleNeeds + ' kinds. Some only come out at dawn or after dark.', (s) => count(s) >= W.finaleNeeds),
-      step('Climb Lantern Hill at night. The last page is waiting.', (s) => has(s, W.finaleSpecies)),
-      step('Say goodbye to Gran.', (s) => flag(s, 'ending')),
+    { id: 'main', kind: 'main', title: 'Twelve tubes', giver: 'Prof. Varga', start: () => true, steps: [
+      step('Go to Room 214 in the Science Hall.', (s) => flag(s, 'metVarga')),
+      step('Choose a creature, then deal with Teo.', (s) => flag(s, 'teo1')),
+      step('Find Pip in town, then the kite in Breezy Meadow.', (s) => flag(s, 'gotBreezel')),
+      step('Clear the leaves at the Old Grove gate and find the large one.', (s) => flag(s, 'gotElderbark')),
+      step('Fix the bridge in Millbrook and get the mill wheel turning.', (s) => flag(s, 'gotReedfin')),
+      step('Cross the ford on Quarry Road and search the north cave.', (s) => flag(s, 'gotCairnox')),
+      step('Log a sun type to burn the thornbush on the hill path.', (s) => hasType(s, 'sun')),
+      step('Beat Teo on Lantern Hill.', (s) => flag(s, 'teo3')),
+      step('Find what lights the lanterns at night.', (s) => flag(s, 'ending')),
     ] },
-    { id: 'oven', kind: 'side', title: 'The warm oven', giver: 'Marta', start: (s) => flag(s, 'metMarta'), steps: [
-      step('Find what keeps Marta\'s oven warm. It likes the evenings, when the street goes quiet.', (s) => has(s, 'embit')),
-      step('Tell Marta.', (s) => flag(s, 'martaEmbit')),
+    { id: 'log', kind: 'side', title: 'The batch log', giver: 'Prof. Varga', start: (s) => flag(s, 'hasStarter'), steps: [
+      step('Log 4 batches and show Varga.', (s) => flag(s, 'reward4')),
+      step('Log 8 batches and show Varga.', (s) => flag(s, 'reward8')),
+      step('Log all 12 batches and show Varga.', (s) => flag(s, 'reward12')),
     ] },
-    { id: 'breezel', kind: 'side', title: 'Pip\'s friend', giver: 'Pip', start: (s) => flag(s, 'metPip'), steps: [
-      step('Catch a Breezel in Breezy Meadow, gently.', (s) => has(s, 'breezel')),
-      step('Promise Pip it is safe.', (s) => flag(s, 'pipPromise')),
+    { id: 'kite', kind: 'side', title: 'Pip\'s kite', giver: 'Pip', start: (s) => flag(s, 'pipKite'), steps: [
+      step('Get the kite back from whatever took it.', (s) => flag(s, 'gotBreezel')),
+      step('Return the kite to Pip in the square.', (s) => flag(s, 'kiteBack')),
     ] },
-    { id: 'serpent', kind: 'side', title: 'The serpent of the lake', giver: 'Marlo', start: (s) => flag(s, 'metMarlo'), steps: [
-      step('Find the glowing creature in the lake reeds. It only comes out after dark.', (s) => has(s, 'tidewyrm')),
-      step('Tell Marlo it was real.', (s) => flag(s, 'marloSaw')),
+    { id: 'oven', kind: 'side', title: 'The croissant thief', giver: 'Marta', start: (s) => flag(s, 'martaAsk'), steps: [
+      step('Catch whatever sleeps in Marta\'s oven. It only comes out after dark.', (s) => flag(s, 'ovenEmbit')),
+      step('Tell Marta.', (s) => flag(s, 'martaPaid')),
     ] },
-    { id: 'box', kind: 'side', title: 'The 1974 box', giver: 'Nadia', start: (s) => flag(s, 'metNadia'), steps: [
-      step('Catch 6 kinds, then visit Nadia by the library or the lake.', (s) => flag(s, 'nadiaArchive')),
+    { id: 'wheel', kind: 'side', title: 'The stopped wheel', giver: 'Gus', start: (s) => flag(s, 'gotReedfin'), steps: [
+      step('Tell Gus the race is clear.', (s) => flag(s, 'gusPaid')),
     ] },
-    { id: 'student', kind: 'side', title: 'Gran\'s student', giver: 'Prof. Varga', start: (s) => flag(s, 'metIlse'), steps: [
-      step('Catch 8 kinds and talk to Professor Varga again.', (s) => flag(s, 'ilseSecret')),
+    { id: 'tackle', kind: 'side', title: 'Marlo\'s tackle box', giver: 'Marlo', start: (s) => flag(s, 'marloAsk'), steps: [
+      step('Wade out to the island on the lake and find the box.', (s) => flag(s, 'tackle')),
+      step('Bring it back to Marlo at the boathouse.', (s) => flag(s, 'tackleBack')),
     ] },
-    { id: 'grove', kind: 'side', title: 'Antlers like branches', giver: 'Bram', start: (s) => s.gateOpen, steps: [
-      step('Find what walks the Old Grove at night.', (s) => has(s, 'elderbark')),
-      step('Tell Bram the grove is quiet.', (s) => flag(s, 'bramTree')),
+    { id: 'gig', kind: 'side', title: 'Open mic', giver: 'Jules', start: (s) => flag(s, 'gotElderbark'), steps: [
+      step('Turn up at the bakery one evening.', (s) => flag(s, 'julesGig')),
     ] },
-    { id: 'fox', kind: 'side', title: 'The dawn fox', giver: 'Bram', start: (s) => s.gateOpen, steps: [
-      step('Catch the sun-fox in the Old Grove. It only runs in the morning.', (s) => has(s, 'solune')),
+    { id: 'league', kind: 'side', title: 'The town league', giver: 'Nadia', start: (s) => flag(s, 'metNadia'), steps: [
+      step('Beat every trainer around Thistledown.', (s) => beatenTrainers(s) >= TRAINER_COUNT),
+      step('Show Nadia your tally at the library.', (s) => flag(s, 'nadiaPrize')),
     ] },
-    { id: 'trail', kind: 'side', title: 'Ada\'s trail', giver: 'Your own curiosity', start: (s) => trailFound(s) >= 1, steps: [
-      step('Find traces of Gran around Thistledown.', (s) => trailFound(s) >= TRAIL_NEEDS),
+    { id: 'cave', kind: 'side', title: 'Below the boulders', giver: 'Dana', start: (s) => flag(s, 'gotCairnox'), steps: [
+      step('Push the cave boulders into the pit and reach the crate below.', (s) => s.caches.has('caveCache')),
     ] },
   ];
+
+  function stepText(q, i, s) {
+    const t = q.steps[i].text;
+    if (q.id === 'league' && i === 0) return t + ' (' + Math.min(beatenTrainers(s), TRAINER_COUNT) + ' of ' + TRAINER_COUNT + ')';
+    if (q.id === 'log' && i < 3) return t + ' (' + Math.min(count(s), 12) + ' logged)';
+    return t;
+  }
 
   /** 'hidden', 'active' or 'done'. */
   function status(q, s) {
     if (!q.start(s)) return 'hidden';
     for (let i = 0; i < q.steps.length; i++) if (!q.steps[i].done(s)) return 'active';
     return 'done';
-  }
-
-  function stepText(q, i, s) {
-    const t = q.steps[i].text;
-    return q.id === 'trail' ? t + ' (' + Math.min(trailFound(s), TRAIL_NEEDS) + ' of ' + TRAIL_NEEDS + ')' : t;
   }
 
   /** The step a quest is on, or -1 when it is finished. */
@@ -189,26 +201,18 @@
     return out;
   }
 
-  function addFrom(s, src, found) {
+  /** Add the notes found at a source, e.g. 'sign:townSquare'. Returns the new entries. */
+  function discover(s, src) {
+    check(isObject(s) && s.lore instanceof Set && typeof src === 'string', 'discover needs a state and a source');
+    const found = [];
     for (let i = 0; i < LORE.length; i++) {
       const l = LORE[i];
       if (l.src === src && !s.lore.has(l.id) && s.lore.size < MAX_LORE) { s.lore.add(l.id); found.push(l); }
     }
-  }
-
-  /** Add lore found at a source, e.g. 'sign:30,23'. Finishing Ada's trail adds its reward. Returns the new entries. */
-  function discover(s, src) {
-    check(isObject(s) && s.lore instanceof Set && typeof src === 'string', 'discover needs a state and a source');
-    const found = [];
-    addFrom(s, src, found);
-    if (!s.flags.has('trailDone') && trailFound(s) >= TRAIL_NEEDS) {
-      s.flags.add('trailDone'); s.jars += TRAIL_REWARD;
-      addFrom(s, 'flag:trailDone', found);
-    }
     return found;
   }
 
-  /** Lore that story flags unlock (after a conversation, a catch, the ending). */
+  /** Notes that story flags unlock (after a conversation, a catch, the ending). */
   function discoverFlags(s) {
     const found = [];
     const keys = [...s.flags];
@@ -219,9 +223,9 @@
     return found;
   }
 
-  /** The hidden lore place at x, y that has not been read yet, or null. */
-  function spotAt(s, x, y) {
-    const id = SPOTS[x + ',' + y];
+  /** The unread note place on map at x, y, or null. */
+  function spotAt(s, map, x, y) {
+    const id = SPOTS[map + ':' + x + ',' + y];
     return id && !s.lore.has(id) ? LORE_BY_ID[id] : null;
   }
 
@@ -230,11 +234,11 @@
     const v = view(s), lines = [];
     lines.push(lastArea ? 'Last time, Ren was in ' + lastArea + '.' : 'Welcome back.');
     if (v.main.now) lines.push('Now: ' + v.main.now);
-    if (v.active.length === 1) lines.push('You are also helping ' + v.active[0].giver + ': ' + v.active[0].now);
-    if (v.active.length > 1) lines.push('You also have ' + v.active.length + ' side quests open. Open the menu and pick Journal to see them.');
+    if (v.active.length === 1) lines.push('Also open: ' + v.active[0].title + '. ' + v.active[0].now);
+    if (v.active.length > 1) lines.push(v.active.length + ' side quests are open. Press J to see them.');
     return lines;
   }
 
-  return { LORE, LORE_BY_ID, SPOTS, QUESTS, TRAIL_NEEDS, TRAIL_REWARD, TRAIL_IDS, trailFound,
+  return { LORE, LORE_BY_ID, SPOTS, CACHES, CACHES_BY_ID, QUESTS, TRAINER_COUNT, beatenTrainers, hasType, cacheAt,
     status, current, view, statuses, changes, discover, discoverFlags, spotAt, recap };
 }));
