@@ -1,0 +1,17 @@
+{
+  "name": "wildkin",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Wildkin: The Lost Pages. A small 2D creature catcher in plain HTML, CSS and JavaScript.",
+  "license": "UNLICENSED",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "lint": "eslint --max-warnings 0 js test tools",
+    "check": "node tools/power10-check.js"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0"
+  }
+}

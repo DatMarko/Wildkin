@@ -1,0 +1,112 @@
+/* Wildkin: battle turns. Attacks, experience, fainting, jars and running away. */
+(function (WK) {
+  'use strict';
+  const D = WK.Data, Rules = WK.Rules, UI = WK.UI, Scene = WK.BattleScene, C = WK.BattleCore;
+  const { animate, wait, ease, lerp, fx } = WK.Anim;
+  const rng = Math.random;
+
+  async function lunge(side) {
+    const A = C.B.anim[side], dir = side === 'me' ? 1 : -1, P = Scene.S.pos[side];
+    await animate(0.22, (k) => { A.x = Math.sin(k * Math.PI) * P.s * 0.28 * dir; A.y = -Math.sin(k * Math.PI) * P.s * 0.06; });
+  }
+
+  async function doHit(side, other, a, d, mv, id) {
+    const B = C.B;
+    await lunge(side);
+    const r = Rules.damage(a, d, id, B.st[side].atk, B.st[other].def, rng);
+    if (!r.hit) { WK.Sound.play('miss'); await UI.msg('It missed!', 900); return; }
+    const c = C.center(other);
+    Scene.burst(c[0], c[1], D.TYPES[mv.type].color, r.eff > 1 ? 22 : 14, 220, 300);
+    WK.Sound.play(r.eff > 1 ? 'superHit' : r.eff < 1 ? 'weak' : 'hit');
+    B.anim[other].flash = 0.45;
+    Rules.hurt(d, r.dmg);
+    if (other === 'foe' && B.opts.unfaintable && d.hp <= 0) d.hp = 1;
+    const T = B.anim[other];
+    await animate(0.32, (k) => { T.x = Math.sin(k * Math.PI * 6) * 7 * (1 - k); });
+    C.refreshBoxes();
+    await wait(250);
+    if (r.crit) await UI.msg('A lucky hit!', 800);
+    if (r.eff > 1) await UI.msg('It\'s super effective!', 1000);
+    else if (r.eff < 1) await UI.msg('It\'s not very effective...', 1000);
+    if (other === 'foe' && B.opts.unfaintable && d.hp === 1) await UI.msg(C.sp(d).name + ' flickers, but will not fade. It is waiting for you.', 1600);
+  }
+
+  async function doSupport(side, a, mv) {
+    const B = C.B, c = C.center(side);
+    if (mv.kind === 'heal') {
+      if (Rules.heal(a, mv.amount) === 0) { await UI.msg('But it is already full of energy.', 1000); return; }
+      Scene.burst(c[0], c[1], '#a6ffb0', 16, 120, -80);
+      WK.Sound.play('heal'); C.refreshBoxes();
+      await UI.msg(C.nameOf(side) + ' recovered some health.', 1000);
+      return;
+    }
+    const label = mv.stat === 'atk' ? 'power' : 'guard';
+    if (!Rules.raiseStage(B.st[side], mv.stat)) { await UI.msg(C.nameOf(side) + '\'s ' + label + ' won\'t go any higher.', 1000); return; }
+    Scene.burst(c[0], c[1], D.TYPES[mv.type].color, 14, 100, -160);
+    WK.Sound.play('buff');
+    await UI.msg(C.nameOf(side) + '\'s ' + label + ' rose!', 900);
+  }
+
+  async function doMove(side, id) {
+    const B = C.B, other = side === 'me' ? 'foe' : 'me';
+    const a = side === 'me' ? C.myMon() : B.wild, d = side === 'me' ? B.wild : C.myMon();
+    const mv = D.MOVES[id];
+    await UI.msg(C.nameOf(side) + ' used ' + mv.name + '!', 650);
+    if (mv.kind === 'hit') await doHit(side, other, a, d, mv, id);
+    else await doSupport(side, a, mv);
+  }
+
+  const foeMove = () => Rules.foeChoice(C.B.wild, C.sp(C.myMon()).type, rng, C.B.st.foe);
+
+  async function showXpEvents(m, events) {
+    for (let i = 0; i < events.length; i++) {
+      const e = events[i], name = C.sp(m).name;
+      if (e.type === 'level') { WK.Sound.play('level'); C.refreshBoxes(); await UI.msg(name + ' grew to level ' + e.lv + '!', 1200); }
+      else if (e.forgot) await UI.msg(name + ' forgot ' + D.MOVES[e.forgot].name + ' and learned ' + D.MOVES[e.move].name + '!', 1500);
+      else await UI.msg(name + ' learned ' + D.MOVES[e.move].name + '!', 1200);
+    }
+  }
+
+  async function grantXp() {
+    const B = C.B, G = C.G, gain = Rules.xpGain(B.wild);
+    for (let i = 0; i < G.party.length; i++) {
+      const m = G.party[i];
+      if (!B.joined.has(m.uid) || m.hp <= 0) continue;
+      const events = Rules.addXp(m, gain);
+      await UI.msg(C.sp(m).name + ' gained ' + gain + ' XP.', 900);
+      C.refreshBoxes();
+      await showXpEvents(m, events);
+    }
+  }
+
+  async function faintAnim(side) {
+    WK.Sound.play('faint');
+    const A = C.B.anim[side];
+    await animate(0.5, (k) => { A.y = k * 30; A.a = 1 - k; });
+  }
+
+  /** After each move: did anyone faint? Returns 'won', 'lost' or null. */
+  async function resolveFaints() {
+    const B = C.B, G = C.G;
+    if (B.wild.hp <= 0) {
+      await faintAnim('foe');
+      await UI.msg(C.nameOf('foe') + ' fainted.', 900);
+      await grantXp();
+      return 'won';
+    }
+    if (C.myMon().hp > 0) return null;
+    await faintAnim('me');
+    await UI.msg(C.sp(C.myMon()).name + ' fainted!', 1000);
+    if (!G.party.some((p) => p.hp > 0)) {
+      await UI.msg('You have no creatures left who can battle...', 1400);
+      return 'lost';
+    }
+    const idx = await C.chooseForced();
+    B.anim.me.y = 0;
+    await C.sendOut(idx);
+    B.swappedByFaint = true;
+    return null;
+  }
+
+  WK.Turns = { doMove, foeMove, grantXp, resolveFaints, rng, animate, wait, ease, lerp, fx };
+}(window.WK));
