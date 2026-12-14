@@ -14,7 +14,7 @@
   const TRAINER_COUNT = 18;     // the townsfolk trainers in people.js
 
   const flag = (s, k) => s.flags.has(k);
-  const count = (s) => s.caught.size;
+  const count = (s) => D.kindsLogged(s.caught);
   function hasType(s, type) {
     let found = false;
     s.caught.forEach((id) => { if (D.SPECIES_BY_ID[id] && D.SPECIES_BY_ID[id].type === type) found = true; });
@@ -22,7 +22,7 @@
   }
   function beatenTrainers(s) {
     let n = 0;
-    s.beaten.forEach((id) => { if (id.indexOf('teo') !== 0) n += 1; });
+    s.beaten.forEach((id) => { if (id.indexOf('teo') !== 0 && id.indexOf('vet') !== 0) n += 1; });
     return n;
   }
 
@@ -33,13 +33,13 @@
     { id: 'protocol', title: 'Lab protocol, page 3', tag: 'lab', src: 'thing:lab:k',
       text: 'Incubator door to remain closed at all times. Underlined twice by Prof. Varga. Underneath, in Ren\'s writing: "fan rattles above 37, check with facilities".' },
     { id: 'plate', title: 'The plate map', tag: 'lab', src: 'thing:lab:I',
-      text: 'A 24-well plate. Ren loaded wells 1 to 12 with his samples and a drop of growth medium. Wells 13 to 24 should be blank. They are empty, but there are dried rings in every one.' },
+      text: 'A 24-well plate. Ren loaded wells 1 to 12 with plant samples in growth broth. Every one has been licked clean. Wells 13 to 24 should be blank, but there are dried rings in every one.' },
     { id: 'medium', title: 'Growth medium', tag: 'lab', src: 'flag:hasStarter',
-      text: 'Varga\'s medium is a modified broth meant to speed up cell division in plant tissue. It was never meant for mixed samples. Ren mixed his samples. Every batch kept the traits of what it was grown from.' },
-    { id: 'budding', title: 'Why there are so many', tag: 'lab', src: 'flag:gotBreezel',
-      text: 'The creatures bud. A healthy one splits off a smaller copy every few days if it is well fed. One escapee per tube is now a few dozen per batch. Ren only needs one of each batch to log.' },
+      text: 'Varga\'s broth speeds up cell division. It was made for plant tissue, but it works on animals too. An animal that drinks it goes through years of growing in a few days, the same changes its kind always goes through, only sooner.' },
+    { id: 'budding', title: 'Where it went', tag: 'lab', src: 'flag:gotBreezel',
+      text: 'Down the sink to the duck pond, down Millbrook to the lake, out with the bins, and into a sample bag or two. Twelve kinds of animal drank it. Ren only needs one of each kind for the log.' },
     { id: 'jars', title: 'Why the jars work', tag: 'lab', src: 'flag:teo1',
-      text: 'Specimen jars are lined with a film of dried medium. Tired creatures climb in to feed and fall asleep. A creature at full strength ignores the smell and walks off.' },
+      text: 'Specimen jars are lined with a film of dried broth. Tired creatures climb in to feed and fall asleep. A creature at full strength ignores the smell and walks off.' },
     { id: 'bakery', title: 'Marta\'s bakery', tag: 'town', src: 'sign:townSquare',
       text: 'Marta has run the bakery on the square for twenty-two years. Her oven is a brick one from the 1950s. It holds heat overnight, which is why the ash ones like it.' },
     { id: 'mill', title: 'Millbrook Mill', tag: 'town', src: 'sign:millSign',
@@ -51,17 +51,17 @@
     { id: 'survey', title: 'Survey marker', tag: 'town', src: 'spot:meadow:16,6',
       text: 'A brass survey disc set in the rock, dated 1962. Something has chewed the edge. The tooth marks are small and very even.' },
     { id: 'fossil', title: 'Shell in the limestone', tag: 'town', src: 'spot:quarry:5,9',
-      text: 'A fossil shell in the quarry wall. Ren\'s quarry sample came from grit at the bottom of this face. A ground beetle got into the tube with it.' },
+      text: 'A fossil shell in the quarry wall. Ren\'s quarry sample came from grit at the bottom of this face. A case beetle larva was living in the grit.' },
     { id: 'pier', title: 'Marlo\'s depth notes', tag: 'town', src: 'spot:lakeshore:22,27',
       text: 'Pencil marks on the post: lake depth by month. Every mark is labelled "eel?" since Tuesday.' },
     { id: 'sensor', title: 'Lamp sensor', tag: 'lab', src: 'spot:hill:8,5',
       text: 'The light sensor on this lamp is covered in fine grey scales. Moth scales. A lot of them.' },
     { id: 'oak', title: 'The old oak', tag: 'town', src: 'thing:grove:Z',
-      text: 'The bark sample for batch ten came from a fallen branch of this oak. The tree has a smooth patch at shoulder height now, where something large leans every night.' },
+      text: 'The grove spring rises between the roots of this oak, and the broth reached the spring. The tree has a smooth patch at shoulder height now, where something large leans every night.' },
     { id: 'osei', title: 'Note from Dr. Osei', tag: 'lab', src: 'thing:library:k',
       text: 'A library slip, returned late: "R. Adair. Field Methods in Small Mammal Ecology". Someone has written in the margin of chapter 4: "jars, not traps".' },
     { id: 'wells', title: 'Twelve more wells', tag: 'lab', src: 'flag:ending',
-      text: 'Prof. Varga ran the rings in wells 13 to 24 under the microscope. They are not dried medium. They are shed skins, very small, from twelve things nobody has logged yet.' },
+      text: 'Prof. Varga ran the rings in wells 13 to 24 under the microscope. They are not dried broth. They are shed skins, very small, from twelve kinds of animal nobody has logged yet.' },
   ];
   const LORE_BY_ID = {};
   for (let i = 0; i < LORE.length; i++) LORE_BY_ID[LORE[i].id] = LORE[i];
@@ -95,7 +95,7 @@
   /* ---------------- quests ---------------- */
   const step = (text, done) => ({ text, done });
   const QUESTS = [
-    { id: 'main', kind: 'main', title: 'Twelve tubes', giver: 'Prof. Varga', start: () => true, steps: [
+    { id: 'main', kind: 'main', title: 'Twelve kinds', giver: 'Prof. Varga', start: () => true, steps: [
       step('Go to Room 214 in the Science Hall.', (s) => flag(s, 'metVarga')),
       step('Choose a creature, then deal with Teo.', (s) => flag(s, 'teo1')),
       step('Find Pip in town, then the kite in Breezy Meadow.', (s) => flag(s, 'gotBreezel')),
@@ -106,10 +106,10 @@
       step('Beat Teo on Lantern Hill.', (s) => flag(s, 'teo3')),
       step('Find what lights the lanterns at night.', (s) => flag(s, 'ending')),
     ] },
-    { id: 'log', kind: 'side', title: 'The batch log', giver: 'Prof. Varga', start: (s) => flag(s, 'hasStarter'), steps: [
-      step('Log 4 batches and show Varga.', (s) => flag(s, 'reward4')),
-      step('Log 8 batches and show Varga.', (s) => flag(s, 'reward8')),
-      step('Log all 12 batches and show Varga.', (s) => flag(s, 'reward12')),
+    { id: 'log', kind: 'side', title: 'The field log', giver: 'Prof. Varga', start: (s) => flag(s, 'hasStarter'), steps: [
+      step('Log 4 kinds and show Varga.', (s) => flag(s, 'reward4')),
+      step('Log 8 kinds and show Varga.', (s) => flag(s, 'reward8')),
+      step('Log all 12 kinds and show Varga.', (s) => flag(s, 'reward12')),
     ] },
     { id: 'kite', kind: 'side', title: 'Pip\'s kite', giver: 'Pip', start: (s) => flag(s, 'pipKite'), steps: [
       step('Get the kite back from whatever took it.', (s) => flag(s, 'gotBreezel')),

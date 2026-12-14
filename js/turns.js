@@ -56,7 +56,7 @@
     else await doSupport(side, a, mv);
   }
 
-  const foeMove = () => Rules.foeChoice(C.B.wild, C.sp(C.myMon()).type, rng, C.B.st.foe);
+  const foeMove = () => Rules.foeChoice(C.B.wild, C.sp(C.myMon()).type, rng, C.B.st.foe, C.B.opts.best || 0);
 
   async function showXpEvents(m, events) {
     for (let i = 0; i < events.length; i++) {
@@ -67,16 +67,20 @@
     }
   }
 
+  /** Whoever fought gets the full XP. The rest of the team, if awake, gets half and is told in one line. */
   async function grantXp() {
-    const B = C.B, G = C.G, gain = Math.round(Rules.xpGain(B.wild) * (B.trainer ? 1.5 : 1));
+    const B = C.B, G = C.G, gain = Math.round(Rules.xpGain(B.wild) * (B.trainer ? 1.5 : 1)), half = Rules.shareXp(gain);
+    const benched = [];
     for (let i = 0; i < G.party.length; i++) {
       const m = G.party[i];
-      if (!B.joined.has(m.uid) || m.hp <= 0) continue;
-      const events = Rules.addXp(m, gain);
-      await UI.msg(C.sp(m).name + ' gained ' + gain + ' XP.', 900);
+      if (m.hp <= 0) continue;
+      const fought = B.joined.has(m.uid), events = Rules.addXp(m, fought ? gain : half);
+      if (!fought) { benched.push(m); if (!events.length) continue; }
+      else await UI.msg(C.sp(m).name + ' gained ' + gain + ' XP.', 900);
       C.refreshBoxes();
       await showXpEvents(m, events);
     }
+    if (benched.length) await UI.msg('The rest of the team watched and gained ' + half + ' XP each.', 900);
   }
 
   async function faintAnim(side) {

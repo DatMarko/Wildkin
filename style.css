@@ -319,3 +319,11 @@ canvas.pix, .starter canvas, .mon canvas, .entry canvas, .detail canvas, .winmon
 .bagrow b { flex: 1; font-size: 15px; }
 .bagrow small { color: var(--dim); display: block; font-size: 12px; margin-top: 2px; }
 .bagrow .act { padding: 8px 12px; border-radius: 4px; background: rgba(255,255,255,.12); font-weight: 800; font-size: 13px; }
+
+/* growing into the next stage: under the dialog box, over the world */
+.evolve { position: fixed; inset: 0; z-index: 4; display: none; align-items: center; justify-content: center;
+  background: radial-gradient(ellipse at center, rgba(60, 52, 96, 0.92), rgba(10, 8, 24, 0.97)); }
+.evolve.on { display: flex; }
+.evopic { margin-bottom: 18vh; }
+.evopic canvas { width: 192px; height: 192px; image-rendering: pixelated; image-rendering: crisp-edges; }
+.evopic canvas.white { filter: brightness(0) invert(1) drop-shadow(0 0 12px rgba(255, 255, 255, .8)); }

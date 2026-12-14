@@ -27,7 +27,7 @@
     if (!s) return;
     el.jars.textContent = s.bag.jar || 0;
     el.coins.textContent = s.coins;
-    el.book.textContent = s.caught.size + '/' + D.SPECIES.length;
+    el.book.textContent = D.kindsLogged(s.caught) + '/' + D.KINDS.length;
     el.clock.textContent = World.clockLabel(s.clock);
     el.goal.textContent = People.goal(s);
   }
@@ -78,7 +78,7 @@
     cont.classList.toggle('hidden', !p);
     nw.classList.toggle('primary', !p);
     nw.dataset.armed = ''; nw.textContent = 'New game';
-    if (p) { cont.textContent = 'Continue  (' + ((p.caught || []).length) + ' of ' + D.SPECIES.length + ' logged)'; cont.dataset.first = '1'; }
+    if (p) { cont.textContent = 'Continue  (' + D.kindsLogged(new Set(p.caught || [])) + ' of ' + D.KINDS.length + ' logged)'; cont.dataset.first = '1'; }
     $('oldNote').classList.toggle('hidden', !S.oldSave || !!p);
     $('ctrlHint').textContent = (UI.isTouch ? 'Use the pad to walk, A to talk, B to go back. ' : 'Arrows or WASD to walk, Shift to run, Z or Enter to talk, C for the menu. ')
       + (Saves.state === 'connecting' ? 'Checking your account save...' : Saves.cloud ? 'Progress syncs to your Claude account.' : 'Progress saves on this device.');
@@ -94,7 +94,7 @@
   function showWin() {
     const s = S.state, stats = $('winStats');
     stats.innerHTML = '';
-    const rows = [['Logged', s.caught.size + '/' + D.SPECIES.length], ['Days', s.day], ['Battles', s.battles]];
+    const rows = [['Kinds', D.kindsLogged(s.caught) + '/' + D.KINDS.length], ['Forms', s.caught.size + '/' + D.SPECIES.length], ['Days', s.day], ['Battles', s.battles]];
     for (let i = 0; i < rows.length; i++) {
       const d = UI.node('div');
       d.appendChild(UI.node('small', '', rows[i][0])); d.appendChild(UI.node('b', '', String(rows[i][1])));

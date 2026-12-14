@@ -18,9 +18,9 @@ function stateWith(caughtIds, extra) {
   return Object.assign(s, extra || {});
 }
 
-/** The first n species ids, skipping the finale creature. */
+/** The first stage of the first n batches, skipping the finale creature. */
 function kinds(n) {
-  return D.SPECIES.map((sp) => sp.id).filter((id) => id !== D.WORLD.finaleSpecies).slice(0, n);
+  return D.KINDS.filter((id) => id !== D.WORLD.finaleSpecies).slice(0, n);
 }
 
 module.exports = { stateWith, kinds };

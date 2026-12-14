@@ -174,7 +174,7 @@
   }
 
   /** The wild creature's move: heal when low, sometimes buff (never a stat already at its cap), else favour strong hits. */
-  function foeChoice(wild, targetType, rng, stages) {
+  function foeChoice(wild, targetType, rng, stages, best) {
     checkMon(wild); checkRng(rng);
     check(D.TYPES[targetType] !== undefined, 'unknown target type');
     const low = wild.hp / maxHp(wild) < 0.4;
@@ -186,6 +186,11 @@
     const hits = wild.moves.filter((id) => D.MOVES[id].kind === 'hit');
     if (!hits.length) return wild.moves[0];
     const weights = hits.map((id) => D.MOVES[id].power * D.effectiveness(D.MOVES[id].type, targetType));
+    if (best && rng() < best) {
+      let top = 0;
+      for (let i = 1; i < weights.length; i++) if (weights[i] > weights[top]) top = i;
+      return hits[top];
+    }
     return hits[pickIndex(weights, rng)];
   }
 
@@ -236,6 +241,42 @@
     return events;
   }
 
+  /* ---------- growing up ---------- */
+  /** The species this creature is ready to grow into, or null. */
+  function evoReady(m) {
+    checkMon(m);
+    const e = species(m.id).evo;
+    return e && m.lv >= e[1] ? e[0] : null;
+  }
+
+  /** Grow into the next stage. Level, moves and XP stay; it is hurt by the same share as before. */
+  function evolve(m) {
+    const into = evoReady(m);
+    check(into !== null, 'creature is not ready to grow');
+    const frac = m.hp / maxHp(m);
+    m.id = into;
+    m.hp = m.hp <= 0 ? 0 : clamp(Math.round(frac * maxHp(m)), 1, maxHp(m));
+    return into;
+  }
+
+  /** XP for a team member that sat the fight out: half, at least 1. */
+  function shareXp(gain) {
+    check(isInt(gain) && gain >= 0, 'xp gain must be a whole number');
+    return gain > 0 ? Math.max(1, Math.floor(gain / 2)) : 0;
+  }
+
+  /* ---------- difficulty ---------- */
+  /* lv: added to every trainer creature's level. best: chance a trainer picks its strongest move. */
+  const DIFFICULTY = { easy: { lv: -2, best: 0 }, normal: { lv: 0, best: 0.35 }, hard: { lv: 2, best: 0.8 } };
+  function difficulty(name) {
+    return DIFFICULTY[name] || DIFFICULTY.normal;
+  }
+  /** A trainer creature's level at a difficulty, never below 2 or above the cap. */
+  function trainerLevel(lv, name) {
+    check(isInt(lv), 'level must be a whole number');
+    return clamp(lv + difficulty(name).lv, 2, D.WORLD.maxLevel);
+  }
+
   /* ---------- encounters ---------- */
   function pickIndex(weights, rng) {
     check(Array.isArray(weights) && weights.length > 0, 'weights must be a non-empty list');
@@ -282,6 +323,6 @@
     MAX_STAGE, MAX_MOVES, ENCOUNTER_CHANCE,
     clamp, makeRng, species, stat, maxHp, xpNeed, movesAt, makeMon,
     stageMul, damage, hurt, heal, raiseStage, catchChance, rollCatch, runChance, playerFirst, foeChoice,
-    xpGain, addXp, pickIndex, zoneRows, pickEncounter, encounterCheck,
+    xpGain, addXp, evoReady, evolve, shareXp, DIFFICULTY, difficulty, trainerLevel, pickIndex, zoneRows, pickEncounter, encounterCheck,
   };
 }));

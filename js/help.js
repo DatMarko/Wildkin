@@ -5,8 +5,8 @@
 
   const HELP = [
     ['The story', [
-      'You are Ren Adair, a first-year biology student at Thistledown College. A culture you were growing for class turned into twelve living creatures overnight, and they got out through the lab window.',
-      'Find them, catch them and log them before anyone gets hurt. The line at the top of the screen always says what to do next, and the Journal has the details.',
+      'You are Ren Adair, a first-year biology student at Thistledown College. You left the lab door and window open one night, and local animals came in and drank the growth broth you were using for class. The rest went down the sink. Now twelve kinds of animal are growing up far too fast.',
+      'Catch one of each kind and log it before the safety review. The line at the top of the screen always says what to do next, and the Journal has the details.',
     ]],
     ['Controls', [
       'Keyboard: arrow keys or WASD to walk. Hold Shift to run. Tap a direction to turn on the spot. Z, Space or Enter to talk, read and confirm. X or Esc to go back. C or Tab opens the menu, J opens the Journal. M turns sound on or off.',
@@ -28,7 +28,9 @@
     ]],
     ['Duels', [
       'Other students and locals want to battle. If one of them sees you, they walk over and the duel starts. You cannot run from a duel. Winning pays coins and gives extra XP.',
+      'Before a duel starts, the trainer tells you which types they use, so you can put the right creature first.',
       'Teo, the other first-year in your lab, will challenge you three times. Each time his team is stronger.',
+      'A few experienced trainers stand off the main path. They never call you over, they are much tougher than the people around them, and they pay you in items if you beat them. They are optional.',
     ]],
     ['Wild creatures', [
       'Creatures live in tall grass, reeds, ferns and quarry gravel. Walk through them and one may jump out. Some only show up at certain times of day.',
@@ -37,7 +39,18 @@
     ['Battles', [
       'Fight picks one of up to four moves. Bag uses a jar or food. Team swaps who is fighting. Run tries to escape from wild creatures.',
       'Moves marked ▲ are strong against the foe, and ▼ are weak. Creatures earn XP, gain levels and learn new moves.',
-      'If your whole team is knocked out, Ren hurries back to the last place he rested and drops half his coins on the way.',
+      'Swapping creatures uses your turn, so the foe gets a free hit on the one coming in.',
+      'The creatures that fought get full XP. The rest of the team, if they are awake, get half, so nobody falls far behind.',
+      'If your whole team is knocked out, Ren hurries back to the last place he rested and drops half his coins on the way. Prof. Varga in Room 214 will also heal your team for free whenever you talk to her.',
+    ]],
+    ['Growing up', [
+      'Every kind of creature grows up in stages, just as the animal it comes from would. When a creature reaches the right level, it grows into its next stage at the end of the battle.',
+      'A grown creature keeps its level, its moves and its share of health, and gets much stronger. The Log tells you at what level each one grows.',
+      'Some kinds grow twice, some once, and a few do not change at all.',
+    ]],
+    ['Difficulty', [
+      'Menu, then More, then Difficulty. Easy makes trainers two levels lower and less clever. Hard makes them two levels higher and they pick their best move more often. Normal is in between.',
+      'You can change it at any time, and it is saved with your game.',
     ]],
     ['Types', [
       'Sun beats Moss. Moss beats Brook and Stone. Brook beats Sun and Stone. Stone beats Sun and Gale. Gale beats Moss. Plain moves hit everything for normal damage.',
@@ -50,7 +63,7 @@
     ]],
     ['Journal, log and notes', [
       'The Journal keeps the main story at the top with your next step, and anything people have asked you to do underneath.',
-      'The Log has an entry for each creature you have seen, with what it was grown from and Ren\'s field notes once you catch it.',
+      'The Log has an entry for each creature you have seen, with where it met the broth, when it grows, and Ren\'s field notes once you catch it.',
       'Notes collects everything you have read: signs, papers, things people dropped. Small glints on the ground mark them.',
       'When you load a save, a short note reminds you where you were and what you were doing.',
     ]],

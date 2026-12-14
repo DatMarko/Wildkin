@@ -71,12 +71,6 @@
     return s;
   }
   function hpColor(f) { return f > 0.5 ? 'var(--good)' : f > 0.22 ? 'var(--warn)' : 'var(--bad)'; }
-  function portraitCanvas(id, px, mode) {
-    const c = document.createElement('canvas');
-    c.width = c.height = px;
-    c.getContext('2d').drawImage(WK.Art.portrait(id, px, mode || 'full'), 0, 0);
-    return c;
-  }
   /** A creature's pixel sprite on its own canvas, scaled up by a whole number. */
   function pixelCanvas(id, size, scale, mode) {
     const c = document.createElement('canvas');
@@ -178,7 +172,7 @@
   el.log.addEventListener('click', skipMsg);
 
   WK.UI = {
-    el, isTouch, toast, notice, banner, pixelCanvas, show, overlay, typeBadge, badge, hpColor, portraitCanvas, node,
+    el, isTouch, toast, notice, banner, pixelCanvas, show, overlay, typeBadge, badge, hpColor, node,
     navRoot, moveSel, pressSel, selectFirst, setInput, msg, skipMsg,
     get msgOpen() { return !!log.done; },
   };

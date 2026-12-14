@@ -22,15 +22,17 @@
   };
   const S = { pos: { foe: { x: 0, y: 0, s: 56 }, me: { x: 0, y: 0, s: 64 } }, AH: 100 };
 
-  const snap = (v) => Math.max(24, Math.min(96, Math.round(v / 8) * 8));
+  /* Creatures are painted at their real pixel size (64 when there is room, 48 on a short
+     screen), never stretched, so every pixel of the sprite is one pixel of the buffer. */
+  const fit = (room) => (room >= 64 ? 64 : 48);
 
   /** Place the two creatures in the space above the battle panel. */
   function layout(panelCss) {
     const AH = Math.max(80, Math.floor(V.bh - WK.Render.cssToBuf(panelCss || 150)));
     S.AH = AH;
-    const s = snap(Math.min(V.bw * 0.3, AH * 0.48));
-    S.pos.foe.s = s; S.pos.foe.x = Math.round(V.bw * 0.7); S.pos.foe.y = Math.round(AH * 0.5);
-    S.pos.me.s = snap(s * 1.2); S.pos.me.x = Math.round(V.bw * 0.27); S.pos.me.y = AH - 6;
+    const s = fit(Math.min(V.bw * 0.3, AH * 0.62));
+    S.pos.foe.s = s; S.pos.foe.x = Math.round(V.bw * 0.7); S.pos.foe.y = Math.max(s + 2, Math.round(AH * 0.52));
+    S.pos.me.s = fit(AH - 10); S.pos.me.x = Math.round(V.bw * 0.27); S.pos.me.y = AH - 6;
   }
 
   function bgFor(zone) {

@@ -2,7 +2,7 @@
 
 A 2D monster catcher with a story, drawn as handheld-era pixel art, in plain HTML, CSS and JavaScript. There is no build step and nothing to install to play: open `index.html` in a browser.
 
-Ren Adair is a first-year biology student. He left Room 214's door propped open for ten minutes while the incubator fan cooled, and his overnight culture run grew into twelve kinds of small animal. They got out. Now he has to find them before the department notices, with Professor Varga on his case and Teo, the other student in the lab, racing him to log them first.
+Ren Adair is a first-year biology student. He left Room 214's door and window open for ten minutes while the incubator fan cooled, and local animals came in and drank Professor Varga's growth broth. The rest went down the sink, to the pond, the brook and the lake. Now twelve kinds of animal are growing up far too fast, and he has to catch and log one of each before the department notices, with Professor Varga on his case and Teo, the other student in the lab, racing him to log them first.
 
 This is version 2. Version 1 (one small map, the sketchbook story) was replaced completely: see "What changed in version 2" below. Saves from version 1 cannot be loaded; the title screen says so.
 
@@ -29,7 +29,9 @@ The story moves through people and places, not through catching. Professor Varga
 
 - **Journal (J):** the main story's current step, every side quest and what is finished. When you load a save, a short "Last time" recap says where Ren was and what to do now.
 - **Notes:** 16 notes to find in signs, objects, hidden spots and story moments. Sparkles mark the hidden spots.
-- **Log:** every creature Ren has seen or caught, what it was grown from, and his field notes on its habits.
+- **Log:** every creature Ren has seen or caught, where it met the broth, when it grows, and his field notes on its habits.
+- **Growing up:** every kind grows in stages, the way the real animal would. A creature that reaches the right level grows into its next form at the end of a battle, with a short scene. [CREATURES.md](CREATURES.md) explains each line.
+- **Fair fights:** the whole team shares the experience from a fight, trainers say which types they use before a duel, Varga heals the team for free, and there is an Easy, Normal or Hard setting. Three tough trainers stand off the main path for anyone who wants a harder test.
 - **Play stats (in the menu):** playtime per session and per area, days played, battles and catches. They stay in your save and are never sent anywhere.
 
 ## Saving, and playing on a phone and a computer
@@ -78,7 +80,9 @@ js/journal.js         quests, notes and the "Last time" recap (pure)
 js/stats.js           private play stats (pure)
 js/savefmt.js         save format: write, read, repair, refuse old saves (pure)
 js/save.js            where saves go: this device and the Claude account
-js/tiles.js, mappaint.js, mapcache.js, sprites.js, art.js   the pixel art, all drawn in code
+js/tiles.js, mappaint.js, mapcache.js, sprites.js   the map and character pixel art, all drawn in code
+js/bodies.js, bodypaint.js   creature body plans (64 by 64) and the painter that shades and outlines them
+js/evolve.js          the growing-up scene
 js/render.js, view.js, anim.js   drawing the world, the camera, fades
 js/battlescene.js, battle.js, turns.js, fight.js   the battle screen and turns
 js/play.js, story.js, finale.js, game.js   walking, interactions, scenes, the main loop
@@ -98,9 +102,9 @@ The pure modules run in both the browser and Node, so the tests use exactly the 
 
 The roster is data. To add a creature:
 
-1. Add an entry to `SPECIES` in `js/data.js`: name, type, stats, catch rate, moves, the moves it learns by level, a log blurb, what it was grown from, and field notes.
+1. Add an entry to `SPECIES` in `js/data.js`: name, type, stage, what it grows into and at what level (`evo`), stats, catch rate, moves, the moves it learns by level, a log blurb, where it met the broth (`origin`), and field notes.
 2. Give it a row in `ENCOUNTERS` (which map and tile, how often, which levels, and optionally which part of the day or story flag), or place it in the story in `js/people.js`.
-3. Optionally draw it in `js/art.js`. Without a drawing it gets a simple fallback shape, so nothing breaks.
+3. Give it a body plan in `js/bodies.js`. Without one it gets a simple fallback shape, so nothing breaks. Add a design note to `CREATURES.md`.
 
 No engine code changes. `test/data.test.js` checks this by adding a creature as data only. The ending leaves twelve more empty wells on the plate, which is the hook for more creatures later; [STORY.md](STORY.md) has ideas.
 

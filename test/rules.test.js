@@ -42,7 +42,7 @@ test('damage: super effective hits harder than neutral, neutral harder than resi
   const embit = mon('embit', 10);
   const vsMoss = avg(embit, mon('mossling', 10), 'flick');
   const vsGale = avg(embit, mon('breezel', 10), 'flick');
-  const vsBrook = avg(embit, mon('puddlop', 10), 'flick');
+  const vsBrook = avg(embit, mon('frillet', 10), 'flick');
   assert.ok(vsMoss > vsGale * 1.6, `super effective ${vsMoss} vs neutral ${vsGale}`);
   assert.ok(vsGale > vsBrook * 1.6, `neutral ${vsGale} vs resisted ${vsBrook}`);
 });

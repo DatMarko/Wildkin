@@ -12,7 +12,10 @@
 }(typeof globalThis !== 'undefined' ? globalThis : this, function (Check, D, Rules, World, Stats, Journal) {
   'use strict';
   const { check, isInt, inRange, isObject } = Check;
-  const VERSION = 3;
+  const VERSION = 4;
+  /* Version 3 saves still load: only the brook starter changed, from a made-up water blob to a newt. */
+  const RENAMED = { puddlop: 'frillet' };
+  const DIFFICULTIES = ['easy', 'normal', 'hard'];
   const MAX_STASH = 500;
   const MAX_FLAGS = 200;
   const MAX_CLEARED = 400;
@@ -28,7 +31,7 @@
       bag: { jar: 0, bun: W.startBuns, broth: 0 }, coins: W.startCoins,
       map: W.startMap, x: W.start.x, y: W.start.y, dir: W.start.dir, rest: Object.assign({}, W.rest),
       won: false, steps: 0, battles: 0, clock: W.startClock, day: 1, savedAt: 0,
-      stats: Stats.fresh(),
+      stats: Stats.fresh(), settings: { difficulty: 'normal' },
     };
   }
 
@@ -43,13 +46,18 @@
       bag: Object.assign({}, state.bag), coins: state.coins,
       map: state.map, x: state.x, y: state.y, dir: state.dir, rest: Object.assign({}, state.rest), won: state.won,
       steps: state.steps, battles: state.battles, clock: state.clock, day: state.day, savedAt: state.savedAt,
-      stats: Stats.serialize(state.stats),
+      stats: Stats.serialize(state.stats), settings: { difficulty: state.settings.difficulty },
     };
   }
 
   /** Saves from version 1 and 2 belong to the old, single-map game. They cannot be carried over. */
   function isOld(raw) {
-    return isObject(raw) && isInt(raw.v) && raw.v >= 1 && raw.v < VERSION;
+    return isObject(raw) && isInt(raw.v) && raw.v >= 1 && raw.v < 3;
+  }
+
+  /** A species id from any loadable version, under its current name. */
+  function renamed(id) {
+    return typeof id === 'string' && RENAMED[id] ? RENAMED[id] : id;
   }
 
   function num(v, lo, hi, fallback) {
@@ -58,13 +66,14 @@
 
   /** One saved creature -> a clean creature, or null when it cannot be trusted. */
   function loadMon(m, uidFallback) {
-    if (!isObject(m) || !D.SPECIES_BY_ID[m.id]) return null;
-    if (!inRange(m.lv, 1, D.WORLD.maxLevel)) return null;
+    if (!isObject(m)) return null;
+    const id = renamed(m.id);
+    if (!D.SPECIES_BY_ID[id] || !inRange(m.lv, 1, D.WORLD.maxLevel)) return null;
     const lv = Math.floor(m.lv);
     const moves = (Array.isArray(m.moves) ? m.moves : []).filter((k) => D.MOVES[k]).slice(0, Rules.MAX_MOVES);
     const out = {
-      id: m.id, lv, xp: Math.floor(num(m.xp, 0, Rules.xpNeed(lv), 0)),
-      moves: moves.length ? moves : Rules.movesAt(m.id, lv),
+      id, lv, xp: Math.floor(num(m.xp, 0, Rules.xpNeed(lv), 0)),
+      moves: moves.length ? moves : Rules.movesAt(id, lv),
       uid: typeof m.uid === 'string' && m.uid ? m.uid.slice(0, 40) : uidFallback, hp: 0,
     };
     out.hp = Math.round(num(m.hp, 0, Rules.maxHp(out), Rules.maxHp(out)));
@@ -84,7 +93,10 @@
   function idSet(list, valid, limit) {
     const out = new Set();
     if (!Array.isArray(list)) return out;
-    for (let i = 0; i < list.length && out.size < limit; i++) if (typeof list[i] === 'string' && valid(list[i])) out.add(list[i]);
+    for (let i = 0; i < list.length && out.size < limit; i++) {
+      const k = renamed(list[i]);
+      if (typeof k === 'string' && valid(k)) out.add(k);
+    }
     return out;
   }
 
@@ -134,6 +146,8 @@
     state.day = Math.floor(num(s.day, 1, 1e6, 1));
     state.savedAt = num(s.savedAt, 0, 8.64e15, 0);
     state.stats = Stats.load(s.stats);
+    const set = isObject(s.settings) ? s.settings : {};
+    state.settings = { difficulty: DIFFICULTIES.includes(set.difficulty) ? set.difficulty : 'normal' };
   }
 
   /**
@@ -175,5 +189,5 @@
     return load(raw, world);
   }
 
-  return { VERSION, freshState, serialize, isOld, loadMon, load, parse };
+  return { VERSION, DIFFICULTIES, freshState, serialize, isOld, loadMon, load, parse };
 }));

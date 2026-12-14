@@ -68,8 +68,9 @@
     const info = node('div');
     info.appendChild(node('b', '', 'No. ' + sp.no + ' · ' + (seen ? sp.name : 'Not seen yet')));
     if (seen) { info.appendChild(node('br')); info.appendChild(UI.badge(sp.type)); }
-    info.appendChild(node('p', '', seen ? sp.blurb : 'Ren has not seen this one since it got out. Some only show up at certain times of day.'));
-    if (seen) info.appendChild(node('p', '', 'Grown from: ' + sp.source));
+    info.appendChild(node('p', '', seen ? sp.blurb : 'Ren has not seen this one yet. Some only show up at certain times of day.'));
+    if (seen) info.appendChild(node('p', '', 'Origin: ' + sp.origin));
+    if (seen && sp.evo) info.appendChild(node('p', 'statnote', 'Grows into ' + (s.seen.has(sp.evo[0]) ? Rules.species(sp.evo[0]).name : 'something new') + ' at level ' + sp.evo[1] + '.'));
     for (let i = 0; caught && i < sp.notes.length && i < 4; i++) info.appendChild(node('p', 'memory', sp.notes[i]));
     if (seen) info.appendChild(node('div', 'statline', (caught ? 'Caught' : 'Seen, not caught yet') + ' · HP ' + sp.hp + ' · Power ' + sp.atk + ' · Guard ' + sp.def + ' · Speed ' + sp.spd));
     det.appendChild(info);
@@ -81,7 +82,7 @@
     const first = D.SPECIES.find((x) => s.seen.has(x.id)) || D.SPECIES[0];
     const id = M.bookSel || first.id;
     body.appendChild(bookDetail(id));
-    sect(body, 'Field log: ' + s.caught.size + ' of ' + D.SPECIES.length + ' caught · ' + s.seen.size + ' seen');
+    sect(body, 'Field log: ' + D.kindsLogged(s.caught) + ' of ' + D.KINDS.length + ' kinds · ' + s.caught.size + ' of ' + D.SPECIES.length + ' forms caught · ' + s.seen.size + ' seen');
     const grid = node('div', 'book');
     for (let i = 0; i < D.SPECIES.length; i++) {
       const x = D.SPECIES[i], e = node('button', 'entry nav');
@@ -204,7 +205,7 @@
     sect(body, 'Time');
     statRows(body, [['Total', Stats.duration(st.totalSec)], ['This session', Stats.duration(st.sessionSec)],
       ['Sessions', st.sessions], ['Days played', st.daysPlayed],
-      ['Average session', Stats.duration(st.sessions ? st.totalSec / st.sessions : 0)], ['Logged', G().caught.size + '/' + D.SPECIES.length]]);
+      ['Average session', Stats.duration(st.sessions ? st.totalSec / st.sessions : 0)], ['Logged', D.kindsLogged(G().caught) + '/' + D.KINDS.length]]);
     sect(body, 'Battles');
     statRows(body, [['Caught', b.caught], ['Won', b.won], ['Ran away', b.ran], ['Lost', b.lost]]);
     sect(body, 'Time in each area');
@@ -230,6 +231,19 @@
 
   function button(text, cls, fn) { const b = node('button', 'btn nav ' + (cls || ''), text); b.onclick = fn; return b; }
 
+  /* Difficulty only changes trainers: how strong their creatures are and how well they pick moves. */
+  const DIFF_NAMES = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
+  const DIFF_TEXT = {
+    easy: 'Trainers\' creatures are 2 levels lower and pick moves at random.',
+    normal: 'Trainers fight as they are, and sometimes pick their best move.',
+    hard: 'Trainers\' creatures are 2 levels higher and usually pick their best move.',
+  };
+  function nextDifficulty() {
+    const list = WK.SaveFormat.DIFFICULTIES, s = G();
+    s.settings.difficulty = list[(list.indexOf(s.settings.difficulty) + 1) % list.length];
+    WK.Game.save(true); render();
+  }
+
   function renderMore(body) {
     sect(body, 'Saving');
     const wrap = node('div', 'more');
@@ -240,6 +254,8 @@
     const wrap2 = node('div', 'more');
     wrap2.appendChild(button('How to play', '', () => { close(true); WK.Help.open(() => open()); }));
     wrap2.appendChild(button(WK.Sound.muted ? 'Sound: off' : 'Sound: on', '', () => { WK.Sound.toggle(); render(); }));
+    wrap2.appendChild(button('Difficulty: ' + DIFF_NAMES[G().settings.difficulty], '', nextDifficulty));
+    wrap2.appendChild(node('p', 'statnote', DIFF_TEXT[G().settings.difficulty]));
     wrap2.appendChild(button('Save and go to title screen', '', () => { WK.Game.save(true); close(true); WK.Game.toTitle(); }));
     body.appendChild(wrap2);
   }

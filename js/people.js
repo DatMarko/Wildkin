@@ -33,23 +33,24 @@
   function vargaFirst(api) {
     api.set('metVarga');
     return { lines: [
-      'Prof. Varga: The incubator door was open when I came in. All twelve tubes are empty.',
-      'Prof. Varga: There are scratches on the window frame. Small ones.',
-      'Ren: The fan was overheating. I propped the door for ten minutes.',
+      'Prof. Varga: The incubator door was open when I came in. Your growth broth is gone. All of it.',
+      'Prof. Varga: There are footprints in the spill. Small ones. Several kinds.',
+      'Ren: The fan was overheating. I propped the door and the window for ten minutes.',
       'Prof. Varga: Ten minutes.',
       'Ren: I may have fallen asleep at the bench.',
-      'Prof. Varga: Security saw something cat-sized leave the loading bay at four. They wrote "glowing" on an official form.',
-      'Prof. Varga: Whatever you grew is alive, it is out, and the biosafety review is on Friday.',
-      'Prof. Varga: If I report it, the lab closes. If I don\'t, I need one of every batch back here and logged.',
+      'Prof. Varga: The broth speeds up growth. It was meant for plant tissue. Animals came in for the warmth and drank it, and the rest went down the sink.',
+      'Prof. Varga: The sink drains to the duck pond. The pond feeds Millbrook. Millbrook runs to the lake.',
+      'Prof. Varga: Anything that drank it is growing up in days instead of years. The biosafety review is on Friday.',
+      'Prof. Varga: If I report it, the lab closes. If I don\'t, I need one of every kind that drank it caught, checked and logged.',
       'Ren: So you\'re not reporting it.',
-      'Prof. Varga: I haven\'t decided. Bring them back and I\'ll have less to decide.',
-      'Prof. Varga: Three never left. They\'re under the bench, and they\'re tame. Take one.',
+      'Prof. Varga: I haven\'t decided. Bring them in and I\'ll have less to decide.',
+      'Prof. Varga: Three young ones fell asleep under the bench, full of broth. They\'re tame. Take one.',
     ], then: 'starter' };
   }
 
   function vargaRewards(s, api) {
-    const c = s.caught.size;
-    if (c >= 4 && !api.flag('reward4')) { api.set('reward4'); api.give('jar', 5); return ['Prof. Varga: Four batches logged. Here, more jars. Don\'t waste them.', 'You got 5 specimen jars.']; }
+    const c = D.kindsLogged(s.caught);
+    if (c >= 4 && !api.flag('reward4')) { api.set('reward4'); api.give('jar', 5); return ['Prof. Varga: Four kinds logged. Here, more jars. Don\'t waste them.', 'You got 5 specimen jars.']; }
     if (c >= 8 && !api.flag('reward8')) { api.set('reward8'); api.give('broth', 3); return ['Prof. Varga: Eight. Take some broth from the fridge. Leave the yoghurt, that one\'s mine.', 'You got 3 nutrient broths.']; }
     if (c >= 12 && !api.flag('reward12')) { api.set('reward12'); api.give('coins', 1000); return ['Prof. Varga: Twelve of twelve. The department pays for field work. Technically this is field work.', 'You got 1000 coins.']; }
     return null;
@@ -57,7 +58,7 @@
 
   function vargaNext(s, api) {
     if (!api.flag('gotBreezel')) return ['Prof. Varga: A boy in town has been telling everyone a flying sock stole his kite. Start with him.'];
-    if (!api.flag('gotElderbark')) return ['Prof. Varga: Batch four. Fluff and filter dust. Of course it flies.', 'Prof. Varga: The grove warden called. Something large in the Old Grove, west of the meadow. Your Breezel can shift the leaves at the gate.'];
+    if (!api.flag('gotElderbark')) return ['Prof. Varga: A fluff glider. They nest in the meadow hedges. It will grow faster than anything else you have.', 'Prof. Varga: The grove warden called. Something large in the Old Grove, west of the meadow. Your Breezel can shift the leaves at the gate.'];
     if (!api.flag('gotReedfin')) return ['Prof. Varga: The miller in Millbrook says his wheel has stopped. West of town. The bridge is out, so bring something that grows.'];
     if (!api.flag('gotCairnox')) return ['Prof. Varga: Quarry Road, east of town. The ford is shallow if you have something that knows water.', 'Prof. Varga: Dana runs the quarry. Be polite. She is not.'];
     if (!api.flag('ending') && !hasType(s, 'sun')) return ['Prof. Varga: The hill path is choked with dead thorn. You need something that runs hot.', 'Prof. Varga: Embit come out after dark in town. Solune are out at dawn by the lake.'];
@@ -78,7 +79,7 @@
 
   function leagueDone(s) {
     let n = 0;
-    s.beaten.forEach((id) => { if (id.indexOf('teo') !== 0) n += 1; });
+    s.beaten.forEach((id) => { if (id.indexOf('teo') !== 0 && id.indexOf('vet') !== 0) n += 1; });
     return n >= 18;
   }
 
@@ -104,8 +105,8 @@
   function teoTalk(s, ph, api) {
     if (!api.flag('teo1')) return ['Teo: Don\'t look at me. I didn\'t leave the door open.'];
     if (api.flag('ending')) return ['Teo: I logged eleven. Eleven is a great number. Nobody remembers who got twelve.', 'Teo: Except me. I remember.'];
-    const n = Math.min(11, Math.max(1, s.caught.size - 1));
-    return ['Teo: I\'m on ' + n + ' batches. Don\'t tell me yours. I\'ll find out anyway.'];
+    const n = Math.min(11, Math.max(1, D.kindsLogged(s.caught) - 1));
+    return ['Teo: I\'m on ' + n + ' kinds. Don\'t tell me yours. I\'ll find out anyway.'];
   }
 
   function martaTalk(s, ph, api) {
@@ -123,7 +124,7 @@
   function pipTalk(s, ph, api) {
     if (!api.flag('pipKite')) {
       api.set('pipKite');
-      return ['Pip: Are you the one who made the flying sock?', 'Ren: It\'s not a sock.', 'Pip: It took my kite. It\'s in a tree in the meadow, at the top, where it\'s windy.', 'Pip: It wouldn\'t let go of the string. It looked happy. I don\'t know. Its face is mostly fluff.'];
+      return ['Pip: Are you the one looking for the flying sock?', 'Ren: It\'s not a sock.', 'Pip: It took my kite. It\'s in a tree in the meadow, at the top, where it\'s windy.', 'Pip: It wouldn\'t let go of the string. It looked happy. I don\'t know. Its face is mostly fluff.'];
     }
     if (api.flag('gotBreezel') && !api.flag('kiteBack')) {
       api.set('kiteBack'); api.give('bun', 3);
@@ -217,13 +218,13 @@
   const T = (id, name, look, at, range, team, ...say) => ({ id, name, look, at, range, team, hello: say[0], lose: say[1], after: say[2] });
   const L = (skin, hair, shirt, pants, extra) => Object.assign({ skin, hair, shirt, pants, kind: 'adult' }, extra || {});
   const TRAINERS = [
-    T('priya', 'Priya', L('#c98f62', '#1a1a2a', '#4aa06a', '#3a3a4a', { long: true }), ['campus', 6, 16, 3], 3, [['mossling', 4], ['puddlop', 4]],
-      ['Priya: You\'re the 214 kid. Everyone in Ecology knows.', 'Priya: I caught two of yours behind the bins. Let\'s see if yours are any better.'],
-      ['Priya: Okay. Yours are better.'], ['Priya: Mine live in a fish tank now. They seem fine with it.']),
-    T('sam', 'Sam', L('#f0c49a', '#c0a060', '#e04a6a', '#2a2a3a'), ['campus', 23, 26, 1], 4, [['embit', 5]],
+    T('priya', 'Priya', L('#c98f62', '#1a1a2a', '#4aa06a', '#3a3a4a', { long: true }), ['campus', 6, 16, 3], 3, [['mossling', 3]],
+      ['Priya: You\'re the 214 kid. Everyone in Ecology knows.', 'Priya: I caught one of yours behind the bins. Let\'s see if yours is any better.'],
+      ['Priya: Okay. Yours is better.'], ['Priya: Mine lives in a fish tank now. It seems fine with it.']),
+    T('sam', 'Sam', L('#f0c49a', '#c0a060', '#e04a6a', '#2a2a3a'), ['campus', 23, 26, 1], 4, [['embit', 4]],
       ['Sam: I found this one asleep on my radiator. Now it\'s my running partner. Fight?'],
       ['Sam: It\'s fine. It doesn\'t like running anyway.'], ['Sam: It sits on my shoulder while I run. Keeps my neck warm.']),
-    T('ollie', 'Ollie', L('#8d5a3b', '#1a1210', '#4a7ad0', '#d0c090', { kind: 'kid' }), ['town', 10, 31, 2], 3, [['embit', 5], ['mossling', 5]],
+    T('ollie', 'Ollie', L('#8d5a3b', '#1a1210', '#4a7ad0', '#d0c090', { kind: 'kid' }), ['town', 10, 31, 2], 3, [['embit', 4], ['mossling', 5]],
       ['Ollie: My big sister says these are illegal. Battle me before she gets home.'],
       ['Ollie: Don\'t tell my sister.'], ['Ollie: My sister\'s got one too now. Hers is bigger.']),
     T('hal', 'Hal', L('#e0b090', '#9a9a9a', '#6a7a4a', '#5a4a3a', { cap: '#5a6a3a' }), ['meadow', 22, 38, 1], 2, [['thistlehog', 6], ['mossling', 6]],
@@ -232,7 +233,7 @@
     T('gwen', 'Gwen', L('#d4a07a', '#a03a2a', '#d07a2a', '#3a4a5a'), ['meadow', 16, 30, 2], 2, [['pebblit', 7], ['pebblit', 7]],
       ['Gwen: Found these two in my boots this morning. Both boots. Battle?'],
       ['Gwen: They\'re heavier than they look. So are my boots now.'], ['Gwen: I hike in sandals now.']),
-    T('rosa', 'Rosa', L('#b57a52', '#2a1a1a', '#f0d040', '#d04a6a', { kind: 'kid' }), ['meadow', 23, 24, 1], 3, [['puddlop', 6], ['embit', 7]],
+    T('rosa', 'Rosa', L('#b57a52', '#2a1a1a', '#f0d040', '#d04a6a', { kind: 'kid' }), ['meadow', 23, 24, 1], 3, [['frillet', 6], ['embit', 7]],
       ['Rosa: I named mine Kevin and Other Kevin. Ready?'],
       ['Rosa: Kevin did his best.'], ['Rosa: Other Kevin is the favourite. Don\'t tell Kevin.']),
     T('dev', 'Dev', L('#c98f62', '#2a2020', '#5a5ab0', '#3a3a3a', { glasses: true }), ['meadow', 15, 13, 2], 2, [['mossling', 7], ['thistlehog', 8]],
@@ -244,46 +245,67 @@
     T('lowe', 'Dr. Lowe', L('#f2c8a8', '#d0d0d0', '#8a6a4a', '#4a4a4a', { glasses: true, beard: true }), ['grove', 8, 26, 2], 3, [['mossling', 12], ['embit', 11]],
       ['Dr. Lowe: Botany department. That moss is photosynthesising while it walks. I want a closer look.'],
       ['Dr. Lowe: Fascinating. Ow.'], ['Dr. Lowe: I\'d like a sample. Not now. When it\'s asleep.']),
-    T('fen', 'Fen', L('#d9a070', '#4a3a2a', '#4a6a3a', '#3a4a6a', { cap: '#3a5a3a' }), ['millbrook', 10, 27, 2], 2, [['puddlop', 12], ['puddlop', 13]],
+    T('fen', 'Fen', L('#d9a070', '#4a3a2a', '#4a6a3a', '#3a4a6a', { cap: '#3a5a3a' }), ['millbrook', 10, 27, 2], 2, [['frillet', 12], ['reedfin', 13]],
       ['Fen: Went fishing. Caught these. Fish are scared off for a mile.'],
       ['Fen: Back to fishing, then. Not that there are any.'], ['Fen: These two eat my bait. Every time.']),
     T('bea', 'Bea', L('#f0c49a', '#f0e0a0', '#d06aa0', '#3a3a6a', { kind: 'kid' }), ['millbrook', 24, 13, 1], 1, [['thistlehog', 12], ['mossling', 13]],
       ['Bea: Battle me. If I win I\'m allowed a dog.'],
       ['Bea: Mum said that anyway.'], ['Bea: I\'m still not allowed a dog. I have a hedgehog made of thistles.']),
-    T('kit', 'Kit', L('#c98f62', '#2a2a2a', '#20a0c0', '#2a2a2a', { cap: '#20a0c0' }), ['road', 22, 4, 0], 2, [['embit', 14], ['pebblit', 14]],
+    T('kit', 'Kit', L('#c98f62', '#2a2a2a', '#20a0c0', '#2a2a2a', { cap: '#20a0c0' }), ['road', 22, 4, 0], 2, [['cindrel', 14], ['pebblit', 14]],
       ['Kit: Cycled into this one. It went straight under my wheel and bounced off. Fight?'],
       ['Kit: I need a new wheel anyway.'], ['Kit: Mine rides in the basket. It hates hills.']),
-    T('abe', 'Abe', L('#e0b090', '#6a4a2a', '#f0a020', '#3a3a3a', { cap: '#f0d020' }), ['road', 30, 8, 1], 3, [['pebblit', 15], ['mossling', 14]],
+    T('abe', 'Abe', L('#e0b090', '#6a4a2a', '#f0a020', '#3a3a3a', { cap: '#f0d020' }), ['road', 30, 8, 1], 3, [['pebblit', 15], ['lichenclaw', 14]],
       ['Abe: Survey crew. I\'m supposed to measure this road. Something keeps eating my markers.'],
       ['Abe: That\'s fair.'], ['Abe: It\'s eating the markers again.']),
-    T('jo', 'Jo', L('#9a6a4a', '#1a1a1a', '#f0a020', '#3a3a4a', { cap: '#f2d020' }), ['quarry', 21, 16, 1], 2, [['pebblit', 16], ['embit', 16]],
+    T('jo', 'Jo', L('#9a6a4a', '#1a1a1a', '#f0a020', '#3a3a4a', { cap: '#f2d020' }), ['quarry', 21, 16, 1], 2, [['pebblit', 16], ['cindrel', 16]],
       ['Jo: Lunch break. Fight me, I\'ve got twenty minutes.'],
       ['Jo: Eighteen minutes. Not bad.'], ['Jo: The warm one sits on my sandwiches. Keeps them toasty.']),
-    T('rafe', 'Rafe', L('#f0c49a', '#a03a2a', '#f0a020', '#3a3a4a', { cap: '#f2d020' }), ['quarry', 14, 22, 2], 2, [['embit', 16], ['pebblit', 17]],
+    T('rafe', 'Rafe', L('#f0c49a', '#a03a2a', '#f0a020', '#3a3a4a', { cap: '#f2d020' }), ['quarry', 14, 22, 2], 2, [['cindrel', 16], ['cobbleback', 17]],
       ['Rafe: Dana says no animals on site. These aren\'t animals. Probably. Fight?'],
       ['Rafe: Don\'t tell Dana.'], ['Rafe: Dana knows.']),
-    T('sasha', 'Sasha', L('#b57a52', '#3a2a1a', '#a04ad0', '#2a2a3a', { long: true }), ['quarry', 22, 8, 1], 3, [['thistlehog', 17], ['pebblit', 17]],
+    T('sasha', 'Sasha', L('#b57a52', '#3a2a1a', '#a04ad0', '#2a2a3a', { long: true }), ['quarry', 22, 8, 1], 3, [['thistlehog', 17], ['cobbleback', 17]],
       ['Sasha: I climb here on weekends. Today it\'s mostly been battling. Ready?'],
       ['Sasha: Rope burn would hurt less.'], ['Sasha: The beetle one climbs better than me. It\'s humbling.']),
-    T('nell', 'Nell', L('#e8c0a0', '#d0a040', '#20a0a0', '#20a0a0'), ['lakeshore', 11, 22, 1], 2, [['puddlop', 17], ['puddlop', 18]],
+    T('nell', 'Nell', L('#e8c0a0', '#d0a040', '#20a0a0', '#20a0a0'), ['lakeshore', 11, 22, 1], 2, [['fennewt', 17], ['fennewt', 18]],
       ['Nell: Swam with these this morning. They\'re faster than me. Battle?'],
       ['Nell: They\'re faster than you too, for the record.'], ['Nell: They follow me along the shore. I\'m a bit famous now.']),
-    T('otto', 'Otto', L('#d4a07a', '#5a5a5a', '#c0c0c0', '#4a4a6a', { beard: true }), ['lakeshore', 20, 4, 0], 1, [['embit', 18], ['mossling', 18]],
+    T('otto', 'Otto', L('#d4a07a', '#5a5a5a', '#c0c0c0', '#4a4a6a', { beard: true }), ['lakeshore', 20, 4, 0], 1, [['cindrel', 18], ['lichenclaw', 18]],
       ['Otto: I paint the lake. These two keep walking into the painting. Let\'s fight about it.'],
       ['Otto: I\'ll paint them in. That\'s easier.'], ['Otto: The moss one is a good model. It doesn\'t move.']),
   ];
 
-  /* Teo's team grows: his first creature is always the one that beats Ren's starter. */
-  const COUNTER = { embit: 'puddlop', mossling: 'embit', puddlop: 'mossling' };
+  /* Off the main path: three tough trainers who never call Ren over. Talk to them to battle.
+     They count for nothing in the trainer quest, and pay in broth as well as coins. */
+  const V = (id, name, look, at, team, gift, ...say) => Object.assign(T(id, name, look, at, 0, team, ...say), { tough: true, gift });
+  const VETERANS = [
+    V('vetIrene', 'Irene', L('#e0b090', '#e8e8e8', '#7a4a8a', '#3a3a4a', { long: true }), ['meadow', 37, 10, 1],
+      [['thistlehog', 11], ['pebblit', 11], ['breezel', 12]], { broth: 2 },
+      ['Irene: I used to run the county show. Best in breed, three years. Want to see what a trained one does?'],
+      ['Irene: You read the types well. That\'s most of it.'], ['Irene: Come back when they\'ve grown. I\'d like to see them then.']),
+    V('vetMoss', 'Moss', L('#9a6a4a', '#3a2a1a', '#3a6a3a', '#4a3a2a', { beard: true, cap: '#2a4a2a' }), ['millbrook', 33, 26, 1],
+      [['fennewt', 16], ['reedfin', 17], ['lichenclaw', 17]], { broth: 3 },
+      ['Moss: Thirty years on this stream. I know every pool. These three know them better. Fancy it?'],
+      ['Moss: Fair enough. The stream\'s yours today.'], ['Moss: The newt one\'s started sleeping in my waders.']),
+    V('vetAnya', 'Anya', L('#c98f62', '#1a1a2a', '#c04a3a', '#2a2a3a', { glasses: true }), ['lakeshore', 37, 13, 1],
+      [['kitewing', 23], ['pikestrider', 24], ['cobbleback', 24]], { broth: 4, jar: 5 },
+      ['Anya: Field ecologist. I\'ve been watching yours change all week. Let\'s see if they\'re ready.'],
+      ['Anya: They\'re ready. Take these, I have more than I need.'], ['Anya: I\'m writing them up. Your name goes on it. Second, after mine.']),
+  ];
+  for (let i = 0; i < VETERANS.length; i++) TRAINERS.push(VETERANS[i]);
+
+  /* Teo's team grows. His first duel uses a creature that is even with Ren's starter; later ones lead with
+     the type that beats it, so Ren has a reason to bring a second type along. */
+  const EVEN = { embit: 'breezel', mossling: 'thistlehog', frillet: 'breezel' };
+  const COUNTER = { embit: ['frillet', 'fennewt'], mossling: ['embit', 'cindrel'], frillet: ['mossling', 'lichenclaw'] };
   function teoTeam(stage, starter) {
-    const lead = COUNTER[starter] || 'puddlop';
-    if (stage === 1) return [[lead, 5]];
-    if (stage === 2) return [['pebblit', 12], ['breezel', 12], [lead, 14]];
-    return [['thistlehog', 21], ['breezel', 21], ['cairnox', 22], [lead, 23]];
+    const counter = COUNTER[starter] || COUNTER.embit;
+    if (stage === 1) return [[EVEN[starter] || 'breezel', 4]];
+    if (stage === 2) return [['pebblit', 12], ['breezel', 12], [counter[1], 14]];
+    return [['thornboar', 21], ['kitewing', 21], ['cairnox', 22], [counter[1], 23]];
   }
 
   const TEO_LINES = {
-    teo1: { hello: ['Teo: Hold on. If these end up in a paper, my name\'s on it.', 'Teo: First to log all twelve. And I\'m taking this one.', 'Teo takes the creature that beats yours, and doesn\'t even pretend otherwise.', 'Teo: Best of one. Let\'s see what you made.'],
+    teo1: { hello: ['Teo: Hold on. If these end up in a paper, my name\'s on it.', 'Teo: First to log all twelve. And I\'m taking this one.', 'Teo: I caught mine on the window ledge on the way in. It was asleep. Now it isn\'t.', 'Teo: Best of one. Let\'s see what you picked.'],
       win: ['Teo: Okay. One to you. I\'m counting.'], lose: ['Teo: One to me. I\'m writing that down. Actually, I\'ve written it down.'] },
     teo2: { hello: ['Teo: Took you long enough. I\'ve been here since seven.', 'Teo: Rematch. Winner takes the big one in the clearing.'],
       win: ['Teo: Fine. It\'s yours. I don\'t even like trees.'], lose: ['Teo: Go back, rest up, come and lose properly.'] },
@@ -305,7 +327,7 @@
     { id: 'solune', species: 'solune', lv: 17, at: ['lakeshore', 36, 7, 1], flag: 'gotSolune', when: (s, ph) => ph === 'morning',
       intro: ['A fox with an orange mane is lying in the first sun on the point, eyes half shut.', 'It hears Ren, gets up, and decides whether he is worth running from.'] },
     { id: 'lumoth', species: 'lumoth', lv: 24, at: ['hill', 12, 7, 0], flag: 'ending', when: (s, ph) => night(ph) && s.flags.has('teo3'),
-      intro: ['Every lantern on the hill is lit. Moths circle each one.', 'In the middle, over the bench, is a moth as big as a cat, glowing.', 'Ren: Batch twelve. The empty tube.', 'It drifts down to look at Ren. It is not scared. It is curious.'] },
+      intro: ['Every lantern on the hill is lit. Moths circle each one.', 'In the middle, over the bench, is a moth as big as a cat, glowing.', 'Ren: The last one. The broth must have soaked down to where it was sleeping.', 'It drifts down to look at Ren. It is not scared. It is curious.'] },
   ];
 
   /* ---------- signs ---------- */
@@ -343,7 +365,7 @@
   const THINGS = {
     O: ['A fountain. Somebody has thrown in a lab glove.'],
     L: ['A lamp post. Moths are already circling it.'],
-    I: ['The incubator. Its door is open. Twelve empty tubes in the rack, labelled in Ren\'s handwriting.'],
+    I: ['The incubator. Its door is open. The broth flask is empty, and small muddy footprints cross the shelf.'],
     M: 'pc',
     V: ['The mill wheel. A few dripping paddles, not moving.'],
     Z: ['The old oak. The bark is worn smooth where something has leaned on it.'],
@@ -370,15 +392,15 @@
     if (!hasType(s, 'sun')) return 'Log a sun type to burn the thorns on Lantern Hill.';
     if (!f('teo3')) return 'Beat Teo on Lantern Hill. He is waiting on the path.';
     if (!f('ending')) return 'Go up Lantern Hill at night.';
-    return 'Fill your batch log and beat every trainer.';
+    return 'Fill your log and beat every trainer.';
   }
 
   /* ---------- scenes ---------- */
   const SCENES = {
     intro: [
       'Science Hall, Room 214. 2:40 in the morning.',
-      'Ren: Incubator at thirty-seven degrees. Twelve tubes, twelve samples. Lid on.',
-      'Ren: Fan\'s rattling again. I\'ll prop the door for ten minutes while it cools.',
+      'Ren: Incubator at thirty-seven degrees. Twelve plant samples in Varga\'s growth broth. Lid on.',
+      'Ren: Fan\'s rattling again. I\'ll prop the door and open the window for ten minutes.',
       'Ren: Ten minutes.',
     ],
     wake: [
@@ -387,7 +409,7 @@
       'Seven messages from Prof. Varga. The last one says: "214. Now."',
     ],
     campusBlock: ['Ren: Lab first. Varga\'s messages are getting shorter.'],
-    starterPicked: ['Prof. Varga: Specimen jars. A tired one will climb in by itself. They like the medium.', 'You got 5 specimen jars.'],
+    starterPicked: ['Prof. Varga: Specimen jars. A tired one will climb in by itself. They like the broth.', 'You got 5 specimen jars.'],
     afterTeo1: ['Prof. Varga: If you two are finished.', 'Prof. Varga: A boy in town says a flying sock stole his kite. Start with him. Thistledown is north of campus.'],
     ending: [
       'The lanterns go out one by one as the moths drift off down the hill.',

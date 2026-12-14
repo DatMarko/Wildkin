@@ -1,7 +1,6 @@
 /* Wildkin: sprites. People are built from a small pixel grid, with four walk frames
-   for each way they can face. Creatures come from the vector drawings in art.js,
-   squashed onto a pixel grid with a hard edge, fewer colours and a dark outline,
-   so they sit in the pixel world. Every picture is made once and kept. */
+   for each way they can face. Creatures are painted pixel by pixel from the body
+   plans in bodies.js (see bodypaint.js). Every picture is made once and kept. */
 (function (WK) {
   'use strict';
   const check = WK.Check.check, R = WK.Render;
@@ -121,42 +120,22 @@
   }
 
   /* ---------- creatures ---------- */
-  /** A creature at a pixel size: drawn large, scaled down with hard edges, colours stepped, outlined. */
+  /** A creature at a pixel size, painted from its body plan in bodies.js. Battle pictures are 64 pixels. */
   function creature(id, size, opt) {
     const o = opt || {};
     check(size >= 8 && size <= 128, 'creature size out of range');
-    return keep('m' + id + size + (o.flip ? 'f' : '') + (o.shadow ? 's' : '') + (o.t || 0), () => pixelate(id, size, o));
+    return keep('m' + id + size + (o.flip ? 'f' : '') + (o.shadow ? 's' : ''), () => paintBody(id, size, o));
   }
 
-  function pixelate(id, size, o) {
-    const big = size * 4, src = R.canvas(big, big), sc = src.getContext('2d');
-    WK.Art.monster(sc, id, big / 2, big * 0.92, big * 0.8, o.t || 0.6, { flip: !!o.flip });
+  function paintBody(id, size, o) {
+    const plan = WK.Bodies.PLANS[id] || WK.Bodies.FALLBACK;
+    check(Array.isArray(plan.parts), 'bad body plan for ' + id);
+    const pic = WK.BodyPaint.paint(plan, size, { flip: !!o.flip, shadow: !!o.shadow });
     const cv = R.canvas(size, size), c = R.ctxOf(cv);
-    c.imageSmoothingEnabled = true;
-    c.drawImage(src, 0, 0, size, size);
-    const img = c.getImageData(0, 0, size, size), d = img.data, solid = new Uint8Array(size * size);
-    for (let i = 0; i < size * size; i++) {
-      const a = d[i * 4 + 3];
-      if (a < 110) { d[i * 4 + 3] = 0; continue; }
-      solid[i] = 1; d[i * 4 + 3] = 255;
-      for (let k = 0; k < 3; k++) d[i * 4 + k] = Math.min(255, Math.round(d[i * 4 + k] / 24) * 24);
-      if (o.shadow) { d[i * 4] = 42; d[i * 4 + 1] = 36; d[i * 4 + 2] = 72; }
-    }
-    outline(d, solid, size);
+    const img = c.createImageData(size, size);
+    img.data.set(pic.data);
     c.putImageData(img, 0, 0);
     return cv;
-  }
-
-  function outline(d, solid, size) {
-    for (let y = 0; y < size; y++) {
-      for (let x = 0; x < size; x++) {
-        const i = y * size + x;
-        if (solid[i]) continue;
-        const near = (x > 0 && solid[i - 1]) || (x < size - 1 && solid[i + 1]) || (y > 0 && solid[i - size]) || (y < size - 1 && solid[i + size]);
-        if (!near) continue;
-        d[i * 4] = 32; d[i * 4 + 1] = 32; d[i * 4 + 2] = 40; d[i * 4 + 3] = 255;
-      }
-    }
   }
 
   /* ---------- small things ---------- */

@@ -31,7 +31,7 @@
     w.uid = Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
     if (G.party.length < WK.Data.WORLD.maxParty) G.party.push(w);
     else { G.stash.push(w); await UI.msg(name + ' went to your stash, since your team is full.', 1300); }
-    if (isNew) await UI.msg(name + ' added to the log. (' + G.caught.size + ' of ' + WK.Data.SPECIES.length + ')', 1400);
+    if (isNew) await UI.msg(name + ' added to the log. (' + WK.Data.kindsLogged(G.caught) + ' of ' + WK.Data.KINDS.length + ' kinds)', 1400);
     return isNew;
   }
 

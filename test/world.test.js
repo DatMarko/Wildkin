@@ -66,7 +66,7 @@ test('every map is a rectangle, and its doors, signs and spots sit on the right 
 });
 
 test('map edges join both ways and always land on open ground', () => {
-  const s = withTypes(['embit', 'mossling', 'puddlop', 'pebblit', 'breezel']);
+  const s = withTypes(['embit', 'mossling', 'frillet', 'pebblit', 'breezel']);
   for (const id of IDS) {
     const m = World.mapOf(world, id);
     for (const L of m.links) {
@@ -121,7 +121,7 @@ test('the story opens up one field ability at a time', () => {
   assert.ok(!canMeet(seen, 'lumoth'), 'the hill path needs Stone');
   seen = fromStart(withTypes(['embit', 'breezel', 'elderbark', 'reedfin', 'cairnox']));
   assert.ok(canMeet(seen, 'lumoth'), 'with Stone and a sun type the hill path is open');
-  seen = fromStart(withTypes(['puddlop', 'breezel', 'elderbark', 'reedfin', 'cairnox']));
+  seen = fromStart(withTypes(['frillet', 'breezel', 'elderbark', 'reedfin', 'cairnox']));
   assert.ok(!canMeet(seen, 'lumoth'), 'without a sun type the thornbush stays');
 });
 

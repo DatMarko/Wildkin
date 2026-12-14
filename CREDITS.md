@@ -2,9 +2,13 @@
 
 ## Art
 
-Every tile, building, character sprite, creature and interface element in Wildkin is original and drawn in code at run time (`js/tiles.js`, `js/sprites.js`, `js/art.js`, `js/mappaint.js`). The game ships no image files.
+Every tile, building, character sprite, creature and interface element in Wildkin is original and drawn in code at run time (`js/tiles.js`, `js/sprites.js`, `js/bodies.js`, `js/bodypaint.js`, `js/mappaint.js`). The game ships no image files.
 
 The look is inspired by the general style of handheld games from the early 2000s: 16 by 16 pixel tiles, a limited palette, chunky outlines and cream text boxes. No sprites, tiles, creature designs, maps, fonts or interface art were copied, traced or ripped from any existing game or franchise, and no third-party tileset is used.
+
+## Creatures
+
+Every creature is an original design based on the body plan of a real animal (pangolin, sloth, newt, flying squirrel, caddisfly larva, woodlouse, hedgehog, lungfish, fennec fox, eel, deer, moth). None is copied from, traced from or modelled on a creature from any game, show or franchise. `CREATURES.md` has the design note for each line.
 
 ## Sound
 

@@ -64,13 +64,16 @@ test('everyone who is out has something to say, at every time of day and every s
 
 test('Varga pays out for 4, 8 and 12 logged, each once', () => {
   const varga = People.NPCS.find((n) => n.id === 'varga');
-  const all = D.SPECIES.map((sp) => sp.id);
+  const all = D.KINDS.slice();
   const s = stateWith(all.slice(0, 4), { flags: new Set(['metVarga', 'hasStarter', 'teo1']) });
   s.bag.jar = 0;
   varga.talk(s, 'morning', api(s));
   assert.equal(s.bag.jar, 5);
   varga.talk(s, 'morning', api(s));
   assert.equal(s.bag.jar, 5, 'not twice');
+  ['cindrel', 'kilnback', 'lichenclaw'].forEach((id) => s.caught.add(id));
+  varga.talk(s, 'morning', api(s));
+  assert.ok(!s.flags.has('reward8'), 'grown forms of a batch already logged do not count as new batches');
   all.slice(4).forEach((id) => s.caught.add(id));
   varga.talk(s, 'morning', api(s)); varga.talk(s, 'morning', api(s)); varga.talk(s, 'morning', api(s));
   assert.ok(s.flags.has('reward8') && s.flags.has('reward12'));
@@ -88,7 +91,7 @@ test('the goal line always says what to do next, changes as the story moves, and
 });
 
 test('without a sun type, the goal and Varga both point at the thorns', () => {
-  const s = stateWith(['puddlop', 'breezel', 'elderbark', 'reedfin', 'cairnox'],
+  const s = stateWith(['frillet', 'breezel', 'elderbark', 'reedfin', 'cairnox'],
     { flags: new Set(['metVarga', 'hasStarter', 'teo1', 'gotBreezel', 'gotElderbark', 'gotReedfin', 'gotCairnox', 'reward4']) });
   assert.match(People.goal(s), /sun type/);
   const varga = People.NPCS.find((n) => n.id === 'varga');

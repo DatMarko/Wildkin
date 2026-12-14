@@ -4,11 +4,11 @@ This is the story as it is in the game now, plus ideas for later. `WRITING.md` h
 
 ## The premise
 
-Ren Adair is a first-year biology student at Thistledown College. At 2:40 in the morning he is alone in Room 214 running an overnight culture: twelve tubes, twelve samples he collected around town, each in a growth medium Professor Varga has been developing. The incubator fan rattles, so he props the door open for ten minutes to let it cool.
+Ren Adair is a first-year biology student at Thistledown College. At 2:40 in the morning he is alone in Room 214 running an overnight test: twelve plant samples in a growth broth Professor Varga has been developing. The incubator fan rattles, so he props the door and opens the window for ten minutes to let it cool, and falls asleep at the bench.
 
-By the morning, the twelve samples have grown into twelve kinds of small animal, and nine of them are out of the window. Three are still in the dish.
+Local animals come in for the warmth and drink the broth. Ren knocks the rest into the sink on his way out. The sink drains to the duck pond, the pond feeds Millbrook, and Millbrook runs to the lake. By the morning, twelve kinds of local animal have had a dose, and every one of them is growing up in days instead of years. Three young ones are asleep under the bench.
 
-Nobody in this story is a chosen one, and nothing is magic. The creatures are lab accidents with believable habits, each shaped by what it was grown from: ash from the bakery oven, moss off the Science Hall wall, pond water, quarry grit with a beetle in it.
+Nobody in this story is a chosen one. The creatures are the wildlife of Thistledown: dust pangolins in the bakery yard, moss sloths in the Science Hall ivy, reed newts in the duck pond, case beetles in the quarry grit. The broth does not invent anything. It only speeds up the changes each kind already goes through, which is why they grow in stages. `CREATURES.md` has a design note for every line.
 
 ### What it is about
 
@@ -34,16 +34,16 @@ Nobody in this story is a chosen one, and nothing is magic. The creatures are la
 
 ## The story as built
 
-1. **Room 214.** The intro, waking up in the dorm, and Varga's seven messages. Ren picks one of the three left in the dish (Embit, Mossling or Puddlop). Teo takes the one that beats it and duels him on the spot.
+1. **Room 214.** The intro, waking up in the dorm, and Varga's seven messages. Ren picks one of the three under the bench (Embit, Mossling or Frillet). Teo brings one he caught on the window ledge, an even match, and duels him on the spot. Varga heals the team for free whenever Ren talks to her.
 2. **Pip's kite.** In town, Pip says a flying sock took his kite. At the top of Breezy Meadow, Ren meets Breezel. Gale opens leaf piles.
 3. **The Old Grove.** Teo is waiting at the grove for a rematch. In the clearing, Elderbark is standing with its feet in the soil and has no plans to move. Moss grows bridges.
 4. **Millbrook.** The bridge is out. Past it, Reedfin is wedged against the mill wheel, holding Gus's broom. Brook lets Ren wade the shallows.
 5. **The quarry.** Across the ford on Quarry Road, Dana has lost a skip. In the cave, Ren solves a boulder puzzle and finds Cairnox lying in the dent it made in the floor. Stone pushes boulders.
 6. **A sun type.** Dead thorn blocks Lantern Hill. Ren needs a sun type: Embit comes out after dark in town, Solune is out at dawn by the lake.
-7. **Lantern Hill.** Teo waits on the path for the third duel. At night every lantern on the hill is lit, and Lumoth, the unlabelled tube, drifts down to look at Ren.
-8. **The ending.** Varga reports it as a discovery, with Ren's name second. Then: "You loaded twelve wells. The plate has twenty-four. All twenty-four are empty."
+7. **Lantern Hill.** Teo waits on the path for the third duel. At night every lantern on the hill is lit, and Lumoth, woken decades early from under the hill, drifts down to look at Ren.
+8. **The ending.** Varga reports it as a discovery, with Ren's name second. Then she looks at the plate again. Ren loaded twelve wells. The other twelve should be blank, and every one has dried rings: shed skins from twelve kinds of animal nobody has logged.
 
-Side stories run alongside: Marta's croissant thief, Gus's wheel, Marlo's tackle box on the island, Jules's open mic, Nadia's town league of trainers, the crate under the cave boulders, and Varga's rewards for 4, 8 and 12 logged.
+Side stories run alongside: Marta's croissant thief, Gus's wheel, Marlo's tackle box on the island, Jules's open mic, Nadia's town league of trainers, the crate under the cave boulders, and Varga's rewards for 4, 8 and 12 logged, and three tough trainers off the path (Irene in the meadow, Moss in Millbrook, Anya by the lake) who are optional and pay in items.
 
 ## Ideas for later (not built)
 

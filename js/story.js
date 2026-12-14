@@ -68,6 +68,7 @@
     fx.fade = 0;
     if (out.result === 'lost') await Dialog.say('', [People.SCENES.blackout[0], lost > 0 ? 'Ren dropped ' + lost + ' coins on the way.' : 'He had no coins to drop.']);
     if (out.caught && out.isNew) await showEntry(out.caught);
+    await WK.Evolve.checkTeam(s);
     Play.refreshFolk(s);
     WK.Game.save(true);
     return out;
@@ -75,7 +76,7 @@
 
   async function showEntry(id) {
     const sp = Rules.species(id), s = G();
-    await Dialog.say(sp.name + ', logged (' + s.caught.size + ' of ' + D.SPECIES.length + ')', [sp.blurb, 'Grown from: ' + sp.source, 'Field note: ' + sp.notes[0]]);
+    await Dialog.say(sp.name + ', logged (' + D.kindsLogged(s.caught) + ' of ' + D.KINDS.length + ' kinds)', [sp.blurb, 'Origin: ' + sp.origin, 'Field note: ' + sp.notes[0]]);
     const ab = D.ABILITIES[sp.type];
     if (ab && ![...s.caught].some((c) => c !== id && Rules.species(c).type === sp.type)) {
       await Dialog.say('Field ability', ['With a ' + D.TYPES[sp.type].name + ' creature on the log, Ren can use ' + ab.name + ': it ' + ab.does + '.']);
@@ -108,15 +109,38 @@
     await approach(f);
   }
 
+  /** A trainer's team at the chosen difficulty. rows: [[species, level], ...]. */
+  function trainerTeam(s, rows) {
+    return rows.map((r) => Rules.makeMon(r[0], Rules.trainerLevel(r[1], s.settings.difficulty), newUid()));
+  }
+
+  /** One line that says what types a trainer uses, so Ren can pick who goes first. */
+  function typeHint(name, rows) {
+    const names = [];
+    for (let i = 0; i < rows.length; i++) {
+      const t = D.TYPES[Rules.species(rows[i][0]).type].name;
+      if (!names.includes(t)) names.push(t);
+    }
+    const list = names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0];
+    return name + ' uses ' + list + ' creatures (' + rows.length + (rows.length === 1 ? ' creature' : ' in all') + ').';
+  }
+
+  function duelOpts(s, name) {
+    return { trainer: name, noRun: true, best: Rules.difficulty(s.settings.difficulty).best };
+  }
+
   async function trainerFight(f) {
     const s = G(), t = f.tr;
-    const team = t.team.map((r) => Rules.makeMon(r[0], r[1], newUid()));
-    const out = await battle(team, { trainer: t.name, noRun: true });
+    await Dialog.say('', [typeHint(t.name, t.team)]);
+    const out = await battle(trainerTeam(s, t.team), duelOpts(s, t.name));
     if (out.result === 'won') {
       s.beaten.add(t.id);
       const prize = t.team.reduce((a, r) => a + r[1], 0) * 8;
       give(s, 'coins', prize);
-      await Dialog.talk(t.lose.concat(['Ren got ' + prize + ' coins.']));
+      const got = ['Ren got ' + prize + ' coins.'];
+      const gift = t.gift || {}, keys = Object.keys(gift);
+      for (let i = 0; i < keys.length; i++) { give(s, keys[i], gift[keys[i]]); got.push('Ren got ' + gift[keys[i]] + ' ' + D.ITEMS[keys[i]].name.toLowerCase() + (gift[keys[i]] > 1 ? 's' : '') + '.'); }
+      await Dialog.talk(t.lose.concat(got));
     }
     WK.Game.save(true);
   }
@@ -148,8 +172,9 @@
     const s = G(), stage = teoStage(s), lines = People.TEO_LINES[stage];
     await spot(f);
     await Dialog.talk(lines.hello);
-    const team = People.teoTeam(+stage.slice(3), starterOf(s)).map((r) => Rules.makeMon(r[0], r[1], newUid()));
-    const out = await battle(team, { trainer: 'Teo', noRun: true });
+    const rows = People.teoTeam(+stage.slice(3), starterOf(s));
+    await Dialog.say('', [typeHint('Teo', rows)]);
+    const out = await battle(trainerTeam(s, rows), duelOpts(s, 'Teo'));
     if (out.result === 'won') {
       s.flags.add(stage);
       give(s, 'coins', stage === 'teo1' ? 150 : stage === 'teo2' ? 600 : 1200);
@@ -198,6 +223,7 @@
     const before = s.coins + s.bag.jar + s.bag.bun + s.bag.broth;
     await Dialog.talk(lines);
     if (s.coins + s.bag.jar + s.bag.bun + s.bag.broth > before) WK.Sound.play('item');
+    if (f.npc.id === 'varga' && labHeal(s)) await Dialog.say('Prof. Varga', ['Let me look at them. Fine. Rested, fed, back to full health.']);
     if (!Array.isArray(said) && said.then) await then(said.then);
     Play.refreshFolk(s);
     WK.Game.save(true);
@@ -219,6 +245,14 @@
       if (s.coins < it.price) { WK.Sound.play('bump'); await Dialog.say(name, ['Ren is ' + (it.price - s.coins) + ' coins short.']); continue; }
       s.coins -= it.price; give(s, items[i], 1); WK.Sound.play('item');
     }
+  }
+
+  /** Varga checks the team over for free whenever Ren talks to her. True if anyone needed it. */
+  function labHeal(s) {
+    if (!s.flags.has('hasStarter') || s.party.every((m) => m.hp >= Rules.maxHp(m))) return false;
+    World.restAt(s, s.map, Play.P.x, Play.P.y, Play.P.dir);
+    WK.Sound.play('heal'); WK.Game.updateHud();
+    return true;
   }
 
   /* ---------- things in the world ---------- */
