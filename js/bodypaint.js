@@ -25,6 +25,8 @@
   const MAX_PARTS = 200;
   const LIGHT = norm3(-0.55, -0.7, 0.55);
   const SHADOW = [42, 36, 72];
+  const COOL = [52, 40, 96];
+  const WARM = [255, 246, 214];
 
   function norm3(x, y, z) {
     const l = Math.sqrt(x * x + y * y + z * z);
@@ -100,12 +102,10 @@
 
   function optsOf(p) { return (p[0] === 'E' ? p[7] : p[3]) || {}; }
 
-  /** The ramp colour for a brightness, with a light checker where two steps meet. */
-  function stepOf(ramp, t, far, x, y) {
+  /** The ramp step for a brightness: clean bands, as on a handheld sprite. */
+  function stepOf(ramp, t, far) {
     const n = ramp.length, f = t * n - (far ? 1 : 0);
-    let i = Math.floor(f);
-    if (f - i > 0.82 && (x + y) % 2 === 0) i += 1;
-    return Math.max(0, Math.min(n - 1, i));
+    return Math.max(0, Math.min(n - 1, Math.floor(f)));
   }
 
   /* A plan may set at: [scale, dx, dy] to shrink or move the whole drawing, about the middle of the
@@ -114,13 +114,99 @@
   function toPlan(f, x, y) { return [(x - BOX / 2 - f.dx) / f.s + BOX / 2, (y - BOX - f.dy) / f.s + BOX]; }
   function toBox(f, x, y) { return [(x - BOX / 2) * f.s + BOX / 2 + f.dx, (y - BOX) * f.s + BOX + f.dy]; }
 
-  /** Paint every non-pixel part onto the grid: which part owns each pixel, and its colour. */
+  /* ---------- soft groups: parts with the same opts.g melt into one shape, with no line between them ---------- */
+
+  /** Signed distance from a point to an ellipse or chain part (negative inside), and the part's local thickness. */
+  function dist(p, x, y, minR) {
+    if (p[0] === 'E') {
+      const dx = x - p[2], dy = y - p[3], a = (p[6] || 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+      const u = (dx * c + dy * s) / p[4], v = (-dx * s + dy * c) / p[5], r = Math.min(p[4], p[5]);
+      return [(Math.sqrt(u * u + v * v) - 1) * r, r];
+    }
+    const pts = p[2];
+    let best = 1e9, br = 1;
+    for (let i = 0; i + 5 < pts.length && i < 300; i += 3) {
+      const ax = pts[i], ay = pts[i + 1], vx = pts[i + 3] - ax, vy = pts[i + 4] - ay, len2 = vx * vx + vy * vy || 1;
+      const t = Math.max(0, Math.min(1, ((x - ax) * vx + (y - ay) * vy) / len2));
+      const r = Math.max(minR, pts[i + 2] + (pts[i + 5] - pts[i + 2]) * t), d = Math.hypot(x - ax - vx * t, y - ay - vy * t) - r;
+      if (d < best) { best = d; br = r; }
+    }
+    return [best, br];
+  }
+
+  /** The melted field of a group at a point: distance, thickness, and which member is nearest. */
+  function field(parts, members, x, y, minR, k) {
+    let d = 1e9, r = 1, near = members[0], nd = 1e9;
+    for (let m = 0; m < members.length && m < MAX_PARTS; m++) {
+      const q = dist(parts[members[m]], x, y, minR);
+      if (q[0] < nd) { nd = q[0]; near = members[m]; r = q[1]; }
+      const h = Math.max(k - Math.abs(d - q[0]), 0) / k;
+      d = Math.min(d, q[0]) - h * h * k / 4;
+    }
+    return { d, r, near };
+  }
+
+  /** How high the melted surface stands at a point: a round cross-section near the edge, flat on top. */
+  function height(parts, members, x, y, minR, k) {
+    const f = field(parts, members, x, y, minR, k);
+    if (f.d >= 0) return 0;
+    const depth = Math.min(1, -f.d / Math.max(1, f.r));
+    return Math.sqrt(1 - (1 - depth) * (1 - depth)) * f.r;
+  }
+
+  function groupBox(parts, members) {
+    const b = [BOX, BOX, 0, 0];
+    for (let m = 0; m < members.length && m < MAX_PARTS; m++) {
+      const q = boxOf(parts[members[m]]);
+      b[0] = Math.min(b[0], q[0] - 2); b[1] = Math.min(b[1], q[1] - 2); b[2] = Math.max(b[2], q[2] + 2); b[3] = Math.max(b[3], q[3] + 2);
+    }
+    return b;
+  }
+
+  /** Paint a whole soft group as one shape, at the place of its first member. */
+  function fillGroup(plan, size, g, members) {
+    const f = fitOf(plan), k = size / BOX * f.s, kb = size / BOX, minR = 0.55 / k, parts = plan.parts, e = 1.1;
+    const first = members[0], blend = optsOf(parts[first]).k || 3, b = groupBox(parts, members);
+    const lo = toBox(f, b[0], b[1]), hi = toBox(f, b[2], b[3]);
+    const x0 = Math.max(0, Math.floor(lo[0] * kb)), x1 = Math.min(size - 1, Math.ceil(hi[0] * kb));
+    const y0 = Math.max(0, Math.floor(lo[1] * kb)), y1 = Math.min(size - 1, Math.ceil(hi[1] * kb));
+    for (let y = y0; y <= y1; y++) {
+      for (let x = x0; x <= x1; x++) {
+        const q = toPlan(f, (x + 0.5) / kb, (y + 0.5) / kb), here = field(parts, members, q[0], q[1], minR, blend);
+        if (here.d >= 0) continue;
+        const hx = height(parts, members, q[0] + e, q[1], minR, blend) - height(parts, members, q[0] - e, q[1], minR, blend);
+        const hy = height(parts, members, q[0], q[1] + e, minR, blend) - height(parts, members, q[0], q[1] - e, minR, blend);
+        const n = norm3(-hx / (2 * e), -hy / (2 * e), 0.75), p = parts[here.near], i = y * size + x;
+        g.owner[i] = first; g.line[i] = optsOf(parts[first]).noline ? 0 : 1;
+        g.part[i] = here.near;
+        g.step[i] = stepOf(g.ramps[p[1]], Math.max(0, Math.min(0.999, 0.52 - 0.6 * n[1] - 0.22 * n[0])), optsOf(p).far);
+      }
+    }
+  }
+
+  /** The members of each soft group, by group name, in plan order. */
+  function groupsOf(parts) {
+    const out = {};
+    for (let pi = 0; pi < parts.length && pi < MAX_PARTS; pi++) {
+      const gname = parts[pi][0] === 'D' ? undefined : optsOf(parts[pi]).g;
+      if (gname === undefined || parts[pi][0] === 'P') continue;
+      (out[gname] = out[gname] || []).push(pi);
+    }
+    return out;
+  }
+
+  /** Paint every non-pixel part onto the grid: which part owns each pixel, and its step on the part's ramp. */
   function fillParts(plan, size, g) {
-    const f = fitOf(plan), k = size / BOX * f.s, kb = size / BOX, minR = 0.55 / k, parts = plan.parts;
+    const f = fitOf(plan), k = size / BOX * f.s, kb = size / BOX, minR = 0.55 / k, parts = plan.parts, groups = groupsOf(parts);
     for (let pi = 0; pi < parts.length && pi < MAX_PARTS; pi++) {
       const p = parts[pi];
       if (p[0] === 'D') continue;
-      const ramp = g.ramps[p[1]], o = optsOf(p), b = boxOf(p), lo = toBox(f, b[0], b[1]), hi = toBox(f, b[2], b[3]);
+      const o = optsOf(p);
+      if (o.g !== undefined && groups[o.g]) {
+        if (groups[o.g][0] === pi) fillGroup(plan, size, g, groups[o.g]);
+        continue;
+      }
+      const ramp = g.ramps[p[1]], b = boxOf(p), lo = toBox(f, b[0], b[1]), hi = toBox(f, b[2], b[3]);
       const x0 = Math.max(0, Math.floor(lo[0] * kb) - 1), x1 = Math.min(size - 1, Math.ceil(hi[0] * kb) + 1);
       const y0 = Math.max(0, Math.floor(lo[1] * kb) - 1), y1 = Math.min(size - 1, Math.ceil(hi[1] * kb) + 1);
       for (let y = y0; y <= y1; y++) {
@@ -129,14 +215,79 @@
           if (o.clip && g.owner[i] < 0) continue;
           const q = toPlan(f, (x + 0.5) / kb, (y + 0.5) / kb), t = sample(p, q[0], q[1], minR, b);
           if (t < 0) continue;
-          g.owner[i] = pi; g.line[i] = o.noline ? 0 : 1;
-          g.col[i] = ramp[stepOf(ramp, t, o.far, x, y)];
+          g.owner[i] = pi; g.part[i] = pi; g.line[i] = o.noline ? 0 : 1;
+          g.step[i] = stepOf(ramp, t, o.far);
         }
       }
     }
   }
 
-  /** A dark line wherever a part sits in front of an earlier part, then a dark outline around it all. */
+  function filled(g, size, x, y) { return x >= 0 && y >= 0 && x < size && y < size && g.owner[y * size + x] >= 0; }
+
+  /** Clean the silhouette: drop lone pixels that touch nothing side-on, fill one-pixel notches. */
+  function tidy(size, g) {
+    const N = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const i = y * size + x;
+        let n = 0, from = -1;
+        for (let d = 0; d < 4; d++) {
+          if (filled(g, size, x + N[d][0], y + N[d][1])) { n += 1; from = (y + N[d][1]) * size + x + N[d][0]; }
+        }
+        if (g.owner[i] >= 0 && n === 0) g.owner[i] = -1;
+        else if (g.owner[i] < 0 && n >= 3 && from >= 0) {
+          g.owner[i] = g.owner[from]; g.part[i] = g.part[from]; g.step[i] = g.step[from]; g.line[i] = g.line[from];
+        }
+      }
+    }
+  }
+
+  /** Smooth the shading: a pixel whose step matches none of its four neighbours on the same part takes theirs. */
+  function smooth(size, g) {
+    const was = g.step.slice();
+    for (let y = 1; y < size - 1; y++) {
+      for (let x = 1; x < size - 1; x++) {
+        const i = y * size + x, o = g.part[i], nb = [i - 1, i + 1, i - size, i + size];
+        if (g.owner[i] < 0) continue;
+        let same = 0, sum = 0, cnt = 0;
+        for (let d = 0; d < 4; d++) {
+          const j = nb[d];
+          if (g.owner[j] < 0 || g.part[j] !== o) continue;
+          cnt += 1; sum += was[j]; if (was[j] === was[i]) same += 1;
+        }
+        if (cnt >= 3 && same === 0) g.step[i] = Math.round(sum / cnt);
+      }
+    }
+  }
+
+  /** Light comes from the upper left, so a part in front throws a one-step shade on the part behind it. */
+  function occlude(size, g) {
+    const was = g.owner.slice();
+    for (let y = 1; y < size; y++) {
+      for (let x = 1; x < size; x++) {
+        const i = y * size + x, a = was[i];
+        if (a < 0 || g.step[i] === 0) continue;
+        const up = was[i - size], ul = was[i - size - 1];
+        if ((up > a && g.line[i]) || (ul > a && up > a)) g.step[i] -= 1;
+      }
+    }
+  }
+
+  /** Turn steps into colours, with a warm rim of light along the lit top and left edges. */
+  function colourize(plan, size, g) {
+    const parts = plan.parts;
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const i = y * size + x, pi = g.owner[i];
+        if (pi < 0) continue;
+        const pp = parts[g.part[i]], key = pp[1], ramp = g.ramps[key], s = g.step[i];
+        const rim = s >= ramp.length - 2 && (!filled(g, size, x, y - 1) || !filled(g, size, x - 1, y)) && !optsOf(pp).far;
+        g.col[i] = rim ? g.hi[key] : ramp[s];
+      }
+    }
+  }
+
+  /** An outline around the whole shape in each part's darkest ink, and a softer line where a part sits in front of another. */
   function lines(size, g) {
     const out = g.col.slice();
     const N = [-1, 1, -size, size];
@@ -145,7 +296,7 @@
       for (let n = 0; n < 4; n++) {
         const j = i + N[n];
         if (j < 0 || j >= size * size || (n === 0 && x === 0) || (n === 1 && x === size - 1)) continue;
-        if (g.owner[i] >= 0 && g.line[i] && g.owner[j] >= 0 && g.owner[j] < g.owner[i]) { out[i] = g.ink[g.owner[i]]; break; }
+        if (g.owner[i] >= 0 && g.line[i] && g.owner[j] >= 0 && g.owner[j] < g.owner[i]) { out[i] = g.seam[g.owner[i]]; break; }
         if (g.owner[i] < 0 && g.owner[j] >= 0) { out[i] = g.ink[g.owner[j]]; break; }
       }
     }
@@ -165,12 +316,23 @@
     }
   }
 
+  function mixRgb(a, b, t) { return [0, 1, 2].map((k) => Math.round(a[k] + (b[k] - a[k]) * t)); }
+
+  /** A ramp read from a plan, nudged the way a pixel artist shifts hue: shade toward cool violet, light toward warm. */
+  function rampOf(list) {
+    const raw = list.map(hex), n = raw.length;
+    return raw.map((c, i) => (i === 0 ? mixRgb(c, COOL, 0.14) : i === n - 1 ? mixRgb(c, WARM, 0.1) : c));
+  }
+
   function setup(plan, size) {
-    const ramps = {}, keys = Object.keys(plan.ramps), n = size * size;
-    for (let i = 0; i < keys.length && i < 40; i++) ramps[keys[i]] = plan.ramps[keys[i]].map(hex);
-    const ink = plan.parts.map((p) => (p[0] === 'D' ? null : darker(ramps[p[1]][0], 0.45)));
-    const g = { ramps, ink, owner: new Int16Array(n).fill(-1), line: new Uint8Array(n), col: new Array(n).fill(null) };
-    return g;
+    const ramps = {}, hi = {}, keys = Object.keys(plan.ramps), n = size * size;
+    for (let i = 0; i < keys.length && i < 40; i++) {
+      const r = rampOf(plan.ramps[keys[i]]);
+      ramps[keys[i]] = r; hi[keys[i]] = mixRgb(r[r.length - 1], WARM, 0.35);
+    }
+    const ink = plan.parts.map((p) => (p[0] === 'D' ? null : darker(ramps[p[1]][0], 0.42)));
+    const seam = plan.parts.map((p) => (p[0] === 'D' ? null : darker(ramps[p[1]][0], 0.62)));
+    return { ramps, hi, ink, seam, owner: new Int16Array(n).fill(-1), part: new Int16Array(n), line: new Uint8Array(n), step: new Int8Array(n), col: new Array(n).fill(null) };
   }
 
   /** Paint a plan at a size. Returns { size, data } with RGBA bytes, row by row. */
@@ -179,6 +341,10 @@
     if (!(size >= 8 && size <= MAX_SIZE) || !plan || !Array.isArray(plan.parts)) throw new Error('bodypaint: bad plan or size');
     const g = setup(plan, size);
     fillParts(plan, size, g);
+    tidy(size, g);
+    smooth(size, g);
+    occlude(size, g);
+    colourize(plan, size, g);
     lines(size, g);
     dots(plan, size, g);
     const data = new Uint8ClampedArray(size * size * 4);
