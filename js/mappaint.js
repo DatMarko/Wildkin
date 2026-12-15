@@ -111,7 +111,24 @@
     box(c, x + 15, y + 20, 1, 6, C.trunkD);
     canopy(c, x, y - 2, 2);
   }
-  function tree(c, x, y) { c.drawImage(stamp('tree', 24, 28, 4, 12, treeAt), x - 4, y - 12); }
+  /** A fir: three stacked tiers of needles, outlined, lit on the left. Mixed in among the round trees for variety. */
+  function pineAt(c, x, y) {
+    box(c, x + 7, y + 11, 2, 5, C.trunk); box(c, x + 8, y + 11, 1, 5, C.trunkD); box(c, x + 6, y + 15, 4, 1, C.trunkD);
+    for (let t = 0; t < 3; t++) {
+      const top = y - 9 + t * 6, rows = 6 + t;
+      for (let row = 0; row < rows; row++) {
+        const half = 1 + Math.floor(row * (4 + t) / rows), yy = top + row;
+        box(c, x + 8 - half - 1, yy, half * 2 + 2, 1, C.leafO);
+        box(c, x + 8 - half, yy, half * 2, 1, row === rows - 1 ? C.leafO : '#2e7a4a');
+        if (row < rows - 1) { box(c, x + 8 - half, yy, Math.max(1, half - 1), 1, '#46a062'); }
+      }
+    }
+    dot(c, x + 8, y - 10, C.leafO);
+  }
+  function tree(c, x, y) {
+    const pine = ((x >> 4) * 7 + (y >> 4) * 13) % 10 < 3;
+    c.drawImage(pine ? stamp('pine', 24, 28, 4, 12, pineAt) : stamp('tree', 24, 28, 4, 12, treeAt), x - 4, y - 12);
+  }
   function bigOak(c, x, y) { c.drawImage(stamp('oak', 44, 60, 6, 26, oakAt), x - 6, y - 26); }
   function lamp(c, x, y) {
     box(c, x + 7, y - 4, 2, 19, C.post); box(c, x + 5, y + 14, 6, 2, C.post);
@@ -122,8 +139,13 @@
     for (let i = 0; i < 6; i++) box(c, x + 2, y + 3 + i * 5, 12, 2, C.wood);
     box(c, x + 6, y + 13, 4, 6, C.ink);
   }
+  /** A cave mouth: a rounded arch of rock around a dark opening that fades deeper toward the back. */
   function caveMouth(c, x, y) {
-    box(c, x + 1, y + 2, 14, 14, C.ink); box(c, x + 3, y + 1, 10, 1, C.ink); box(c, x + 2, y + 2, 12, 2, '#383030');
+    P.disc(c, x + 8, y + 9, 8, '#5a4a3c', 8);
+    P.disc(c, x + 8, y + 10, 6, C.ink, 7);
+    box(c, x + 2, y + 10, 12, 6, C.ink);
+    P.disc(c, x + 8, y + 12, 4, '#101014', 4);
+    box(c, x + 1, y + 4, 2, 2, '#8a7a66'); box(c, x + 4, y + 1, 3, 1, '#8a7a66');
   }
 
   /* ---------- buildings ---------- */

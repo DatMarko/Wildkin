@@ -21,12 +21,12 @@
   function painterFor(ch, m) {
     const base = baseFor(m);
     const table = {
-      '.': (c, x, y, n, r) => P.grass(c, x, y, r), f: (c, x, y, n, r) => P.flowers(c, x, y, r), ',': (c, x, y) => P.tallGrass(c, x, y),
+      '.': (c, x, y, n, r) => P.grass(c, x, y, r), f: (c, x, y, n, r) => P.flowers(c, x, y, r, base === P.hillGrass ? base : null), ',': (c, x, y) => P.tallGrass(c, x, y),
       ';': (c, x, y, n, r) => P.reeds(c, x, y, r), g: (c, x, y, n, r) => P.groveFloor(c, x, y, r), '"': (c, x, y, n, r) => P.ferns(c, x, y, r),
       h: (c, x, y, n, r) => P.hillGrass(c, x, y, r), ':': (c, x, y, n, r) => { P.path(c, x, y, r); P.pathEdges(c, x, y, n, r); }, '=': (c, x, y, n) => P.pave(c, x, y, n),
       '%': (c, x, y, n, r) => P.gravel(c, x, y, r), '&': (c, x, y, n, r) => P.rubble(c, x, y, r), _: (c, x, y, n, r) => { P.sand(c, x, y, r); P.pathEdges(c, x, y, n, r, P.C.sandD); },
       r: (c, x, y, n, r) => P.caveFloor(c, x, y, r), '~': (c, x, y, n) => P.water(c, x, y, n, 0), s: (c, x, y, n, r) => P.shallows(c, x, y, n, 0, r),
-      b: (c, x, y) => P.boards(c, x, y), x: (c, x, y, n) => P.gap(c, x, y, n, 0), C: (c, x, y, n, r) => P.cliff(c, x, y, n, r),
+      b: (c, x, y) => P.boards(c, x, y), x: (c, x, y, n) => P.gap(c, x, y, n, 0), C: (c, x, y, n, r) => P.cliff(c, x, y, n, r, base),
       '^': (c, x, y) => P.steps(c, x, y), E: (c, x, y, n, r) => { base(c, x, y, r); P.hedge(c, x, y, n); }, F: (c, x, y, n, r) => P.fence(c, x, y, n, r),
       G: (c, x, y, n) => M.greenhouse(c, x, y, n), '#': (c, x, y, n) => M.wall(c, x, y, n, m.id), '+': (c, x, y) => M.labFloor(c, x, y),
       '-': (c, x, y) => M.woodFloor(c, x, y), '*': (c, x, y) => M.rug(c, x, y),
