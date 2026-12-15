@@ -9,17 +9,17 @@ const { WildkinError } = require('../js/check.js');
 const mon = (id, lv) => Rules.makeMon(id, lv, id + lv);
 
 test('the type chart is the one the How to play guide describes', () => {
-  assert.equal(D.effectiveness('sun', 'moss'), 2);
-  assert.equal(D.effectiveness('moss', 'brook'), 2);
-  assert.equal(D.effectiveness('brook', 'sun'), 2);
-  assert.equal(D.effectiveness('stone', 'gale'), 2);
-  assert.equal(D.effectiveness('sun', 'brook'), 0.5);
+  assert.equal(D.effectiveness('sun', 'moss'), D.STRONG);
+  assert.equal(D.effectiveness('moss', 'brook'), D.STRONG);
+  assert.equal(D.effectiveness('brook', 'sun'), D.STRONG);
+  assert.equal(D.effectiveness('stone', 'gale'), D.STRONG);
+  assert.equal(D.effectiveness('sun', 'brook'), D.WEAK);
   assert.equal(D.effectiveness('plain', 'stone'), 1);
   // the three starters form a loop, so no starter is simply the best choice
   const [a, b, c] = D.WORLD.starters.map((id) => D.SPECIES_BY_ID[id].type);
-  assert.equal(D.effectiveness(a, b), 2);
-  assert.equal(D.effectiveness(b, c), 2);
-  assert.equal(D.effectiveness(c, a), 2);
+  assert.equal(D.effectiveness(a, b), D.STRONG);
+  assert.equal(D.effectiveness(b, c), D.STRONG);
+  assert.equal(D.effectiveness(c, a), D.STRONG);
 });
 
 test('the seeded random source repeats and stays in [0, 1)', () => {
@@ -43,8 +43,8 @@ test('damage: super effective hits harder than neutral, neutral harder than resi
   const vsMoss = avg(embit, mon('mossling', 10), 'flick');
   const vsGale = avg(embit, mon('breezel', 10), 'flick');
   const vsBrook = avg(embit, mon('frillet', 10), 'flick');
-  assert.ok(vsMoss > vsGale * 1.6, `super effective ${vsMoss} vs neutral ${vsGale}`);
-  assert.ok(vsGale > vsBrook * 1.6, `neutral ${vsGale} vs resisted ${vsBrook}`);
+  assert.ok(vsMoss > vsGale * 1.1, `super effective ${vsMoss} vs neutral ${vsGale}`);
+  assert.ok(vsGale > vsBrook * 1.1, `neutral ${vsGale} vs resisted ${vsBrook}`);
 });
 
 test('damage: stat stages raise attack and defence, and are capped', () => {
@@ -111,7 +111,7 @@ test('levelling: XP carries over, moves are learned at the right level, four mov
   assert.equal(m.lv, 7);
   assert.equal(m.xp, 3);
   assert.deepEqual(ev.map((e) => e.type), ['level', 'learn']);
-  assert.ok(m.moves.includes('glow'));
+  assert.ok(m.moves.includes('pounce'), 'a plain hit at 7, so a bad matchup is never hopeless');
   // a big gain climbs several levels in one go and keeps the move list legal
   Rules.addXp(m, 5000);
   assert.ok(m.lv > 12);

@@ -126,7 +126,8 @@
   }
 
   function duelOpts(s, name) {
-    return { trainer: name, noRun: true, best: Rules.difficulty(s.settings.difficulty).best };
+    const d = Rules.difficulty(s.settings.difficulty);
+    return { trainer: name, noRun: true, best: d.best, power: d.power };
   }
 
   async function trainerFight(f) {

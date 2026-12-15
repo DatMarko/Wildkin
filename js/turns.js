@@ -13,7 +13,8 @@
   async function doHit(side, other, a, d, mv, id) {
     const B = C.B;
     await lunge(side);
-    const r = Rules.damage(a, d, id, B.st[side].atk, B.st[other].def, rng);
+    const scale = side !== 'foe' ? 1 : B.trainer ? (B.opts.power || 1) : Rules.WILD_POWER;
+    const r = Rules.damage(a, d, id, B.st[side].atk, B.st[other].def, rng, scale);
     if (!r.hit) { WK.Sound.play('miss'); await UI.msg('It missed!', 900); return; }
     const c = C.center(other);
     Scene.burst(c[0], c[1], D.TYPES[mv.type].color, r.eff > 1 ? 22 : 14, 220, 300);

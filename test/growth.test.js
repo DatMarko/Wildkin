@@ -103,7 +103,7 @@ test('later Teo duels lead with the type that beats Ren\'s starter, grown by the
     for (const stage of [2, 3]) {
       const lead = People.teoTeam(stage, id).slice(-1)[0];
       const sp = D.SPECIES_BY_ID[lead[0]];
-      assert.equal(D.effectiveness(sp.type, D.SPECIES_BY_ID[id].type), 2, `stage ${stage} counters ${id}`);
+      assert.equal(D.effectiveness(sp.type, D.SPECIES_BY_ID[id].type), D.STRONG, `stage ${stage} counters ${id}`);
       assert.equal(sp.stage, stage === 3 ? 2 : 1, `${sp.id} has the form that fits stage ${stage}`);
     }
   }

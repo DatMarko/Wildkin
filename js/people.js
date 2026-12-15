@@ -227,10 +227,10 @@
     T('ollie', 'Ollie', L('#8d5a3b', '#1a1210', '#4a7ad0', '#d0c090', { kind: 'kid' }), ['town', 10, 31, 2], 3, [['embit', 5]],
       ['Ollie: My big sister says these are illegal. Battle me before she gets home.'],
       ['Ollie: Don\'t tell my sister.'], ['Ollie: My sister\'s got one too now. Hers is bigger.']),
-    T('hal', 'Hal', L('#e0b090', '#9a9a9a', '#6a7a4a', '#5a4a3a', { cap: '#5a6a3a' }), ['meadow', 22, 38, 1], 2, [['thistlehog', 5]],
+    T('hal', 'Hal', L('#e0b090', '#9a9a9a', '#6a7a4a', '#5a4a3a', { cap: '#5a6a3a' }), ['meadow', 22, 38, 1], 2, [['thistlehog', 4]],
       ['Hal: Thirty years birdwatching. Now this. Do you know how annoying this is for my records?'],
       ['Hal: Well. That\'s going in the notebook too.'], ['Hal: I\'ve started a separate notebook for yours.']),
-    T('gwen', 'Gwen', L('#d4a07a', '#a03a2a', '#d07a2a', '#3a4a5a'), ['meadow', 16, 30, 2], 2, [['pebblit', 6]],
+    T('gwen', 'Gwen', L('#d4a07a', '#a03a2a', '#d07a2a', '#3a4a5a'), ['meadow', 16, 30, 2], 2, [['pebblit', 5]],
       ['Gwen: Found this one in my boot this morning. Battle?'],
       ['Gwen: It\'s heavier than it looks. So is my boot now.'], ['Gwen: I hike in sandals now.']),
     T('rosa', 'Rosa', L('#b57a52', '#2a1a1a', '#f0d040', '#d04a6a', { kind: 'kid' }), ['meadow', 23, 24, 1], 3, [['frillet', 6]],
@@ -300,8 +300,8 @@
   function teoTeam(stage, starter) {
     const counter = COUNTER[starter] || COUNTER.embit;
     if (stage === 1) return [[EVEN[starter] || 'breezel', 4]];
-    if (stage === 2) return [['pebblit', 9], ['breezel', 9], [counter[0], 11]];
-    return [['thistlehog', 16], ['cobbleback', 17], ['cairnox', 17], [counter[1], 18]];
+    if (stage === 2) return [['pebblit', 7], ['breezel', 8], [counter[0], 10]];
+    return [['thistlehog', 15], ['cobbleback', 16], ['cairnox', 16], [counter[1], 17]];
   }
 
   const TEO_LINES = {
@@ -318,7 +318,7 @@
   const BEASTS = [
     { id: 'breezel', species: 'breezel', lv: 5, at: ['meadow', 30, 8, 0], flag: 'gotBreezel', when: () => true,
       intro: ['A long, fluffy thing is wrapped round a kite string, rising and dropping on the wind.', 'It sees Ren. It does not let go of the string.'] },
-    { id: 'elderbark', species: 'elderbark', lv: 10, at: ['grove', 10, 19, 3], flag: 'gotElderbark', when: () => true,
+    { id: 'elderbark', species: 'elderbark', lv: 9, at: ['grove', 10, 19, 3], flag: 'gotElderbark', when: () => true,
       intro: ['Something the size of a pony stands under the old oak with its feet in the soil.', 'Its branches turn towards Ren, slowly. It is not going to move. He is.'] },
     { id: 'reedfin', species: 'reedfin', lv: 14, at: ['mill', 9, 1, 0], flag: 'gotReedfin', when: () => true,
       intro: ['A fish is sitting in the mill race, wedged against the wheel. It is holding a broom.', 'Its whiskers start twitching. It does not want to leave.'] },

@@ -16,6 +16,10 @@
   const MAX_STAGE = 2;
   const MAX_MOVES = 4;
   const CRIT_CHANCE = 0.06;
+  /* Wild creatures fight on instinct, not training: their hits land softer than a trained creature's. */
+  const WILD_POWER = 0.7;
+  /* A creature using a move of its own type hits a little harder. */
+  const STAB = 1.15;
   const ENCOUNTER_CHANCE = 0.1; // the default; data.js ENCOUNTER_RATE can override it per table
 
   /* ---------- small helpers ---------- */
@@ -58,7 +62,7 @@
     check(['hp', 'atk', 'def', 'spd'].includes(key), 'unknown stat ' + key);
     const b = species(m.id)[key];
     const scaled = Math.floor(b * 2 * m.lv / 50);
-    return key === 'hp' ? scaled + m.lv + 10 : scaled + 5;
+    return key === 'hp' ? scaled + m.lv + 13 : scaled + 5;
   }
 
   function maxHp(m) {
@@ -119,18 +123,20 @@
    * One attack. Returns { hit, dmg, eff, crit }. Uses rng three times when the move
    * lands (accuracy, critical hit, damage roll) and once when it misses.
    */
-  function damage(att, def, moveId, aStage, dStage, rng) {
+  function damage(att, def, moveId, aStage, dStage, rng, scale) {
     checkMon(att); checkMon(def); checkRng(rng);
+    const k = scale === undefined ? 1 : scale;
+    check(k > 0 && k <= 1, 'damage scale must be in (0, 1]');
     const mv = D.MOVES[moveId];
     check(mv !== undefined && mv.kind === 'hit', 'damage needs an attacking move');
     if (rng() * 100 >= mv.acc) return { hit: false, dmg: 0, eff: 1, crit: false };
     const A = stat(att, 'atk') * stageMul(aStage), Df = stat(def, 'def') * stageMul(dStage);
     const eff = D.effectiveness(mv.type, species(def.id).type);
-    const stab = mv.type === species(att.id).type ? 1.25 : 1;
+    const stab = mv.type === species(att.id).type ? STAB : 1;
     const crit = rng() < CRIT_CHANCE;
     const roll = 0.85 + rng() * 0.15;
     const base = ((2 * att.lv / 5 + 2) * mv.power * A / Df) / 50 + 2;
-    const dmg = Math.max(1, Math.floor(base * stab * eff * (crit ? 1.5 : 1) * roll));
+    const dmg = Math.max(1, Math.floor(base * stab * eff * (crit ? 1.5 : 1) * roll * k));
     return { hit: true, dmg, eff, crit };
   }
 
@@ -290,8 +296,11 @@
   }
 
   /* ---------- difficulty ---------- */
-  /* lv: added to every trainer creature's level. best: chance a trainer picks its strongest move. */
-  const DIFFICULTY = { easy: { lv: -2, best: 0 }, normal: { lv: 0, best: 0.35 }, hard: { lv: 2, best: 0.8 } };
+  /* lv: added to every trainer creature's level. best: chance a trainer picks its strongest move.
+     power: how hard a trainer's creatures hit, next to yours. */
+  const DIFFICULTY = {
+    easy: { lv: -2, best: 0, power: 0.8 }, normal: { lv: 0, best: 0.35, power: 0.9 }, hard: { lv: 2, best: 0.8, power: 1 },
+  };
   function difficulty(name) {
     return DIFFICULTY[name] || DIFFICULTY.normal;
   }
@@ -345,7 +354,7 @@
 
   return {
     MAX_STAGE, MAX_MOVES, ENCOUNTER_CHANCE,
-    clamp, makeRng, species, stat, maxHp, xpNeed, movesAt, makeMon,
+    clamp, makeRng, species, stat, maxHp, xpNeed, movesAt, makeMon, WILD_POWER,
     stageMul, damage, hurt, heal, raiseStage, lowerStage, takeMove, cleanBonus, catchChance, rollCatch, runChance, playerFirst, foeChoice,
     xpGain, addXp, evoReady, evolve, shareXp, DIFFICULTY, difficulty, trainerLevel, pickIndex, zoneRows, pickEncounter, encounterCheck,
   };

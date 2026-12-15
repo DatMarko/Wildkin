@@ -129,7 +129,7 @@ test('a creature added as data alone works with the engine', () => {
     Rules.addXp(m, 200);
     assert.ok(m.moves.includes('tailwind'));
     const r = Rules.damage(m, Rules.makeMon('mossling', 7, 'v'), 'gust', 0, 0, Rules.makeRng(1));
-    assert.equal(r.eff, 2);
+    assert.equal(r.eff, D.STRONG);
   } finally {
     D.SPECIES.pop(); delete D.SPECIES_BY_ID[sp.id];
   }

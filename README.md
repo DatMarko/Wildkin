@@ -20,8 +20,8 @@ The story moves through people and places, not through catching. Professor Varga
 - **Field abilities:** once a creature of a type is in your log, Ren can use its trick outside battle. Gale clears leaf piles, Moss grows a bridge, Brook lets him wade the shallows, Stone pushes boulders, Sun burns dead thorn. Each one opens new paths and shortcuts.
 - **Wild creatures** live in tall grass, reeds and the cave. Catching them is optional and fills your field log. Weaken one, then use a specimen jar.
 - **Duels:** if a trainer sees you, they walk over and the duel starts. You cannot run from a duel. Winning pays coins.
-- **Types:** Sun beats Moss. Moss beats Brook and Stone. Brook beats Sun and Stone. Stone beats Gale and Sun. Gale beats Moss.
-- **Field kits** heal your team and become the place you wake up if your team is beaten. Losing costs half your coins.
+- **Types:** Sun beats Moss. Moss beats Brook and Stone. Brook beats Sun and Stone. Stone beats Gale and Sun. Gale beats Moss. A strong move does about 40% more damage and a weak one about 25% less, so a bad matchup is harder but never hopeless.
+- **Field kits** heal your team and become the place you wake up if your team is beaten. Losing costs nothing.
 - **Time of day:** a full day takes about fifteen minutes. People keep their own routines, and some creatures only come out at certain times. Sleep in your dorm bed to skip ahead.
 - **Doors:** walk into a door to go inside. Each area has its own name banner and music.
 
@@ -49,7 +49,7 @@ You need Node.js 20 or newer for the tests and checks only (not to play).
 
 ```
 npm install
-npm test          # 87 tests with Node's built-in test runner
+npm test          # 92 tests with Node's built-in test runner
 npm run lint      # ESLint, zero warnings allowed
 npm run check     # the Power of 10 rules check
 ```
@@ -57,6 +57,7 @@ npm run check     # the Power of 10 rules check
 The tests cover:
 
 - **The battle maths:** type matchups, stat stages, damage, catching, running, levelling.
+- **Fight balance:** a bad starter matchup still takes more than three hits, wild creatures and trainers on Easy or Normal hit softer than yours, a fresh starter wins at least nine wild fights in ten near home and in the meadow, early wild fights last several rounds without dragging, and every early trainer can be beaten by every starter a level or two above it.
 - **Encounters:** every table sits on real map tiles, and time of day and story flags decide who is out.
 - **The world:** every map edge joins both ways, every door leads into its room and back out, and every person, trainer, sign, cache and note spot can be reached. The story gates open one field ability at a time, and the cave boulder puzzle can be solved. These tests found five map bugs in version 2 that the automated playthrough missed, all now fixed.
 - **The story and journal:** everyone who is out has something to say at every stage, every quest flag can actually be set by the game, every note has a real source, and the goal line moves on with the story.
@@ -123,6 +124,17 @@ The Power of 10 rules were written by Gerard Holzmann at NASA's Jet Propulsion L
 8. **Limit the preprocessor.** Adapted. There is no build step. The equivalent risk, code built from strings, is banned: no `eval`, no `new Function`, no string timers.
 9. **Restrict pointers.** Adapted. Nesting is limited to four levels and parameters to seven.
 10. **All warnings on, zero allowed.** Met. ESLint runs with its recommended rules plus the stricter ones above and `--max-warnings 0`.
+
+## What changed in version 4 (the fight rework)
+
+Fights felt bad because the numbers made them short and swingy. At level 5 a creature had about 23 HP, and a strong-type hit did double damage plus a 25% bonus for a matching type, so a bad matchup ended in two hits. Wild creatures in town and the meadow were often a level or two above a fresh starter, and the first trainer on the path, Hal, used a Moss creature that beat Frillet in two hits.
+
+- **Softer type chart.** Strong is now 1.4 times, weak 0.75 times, and a matching type adds 15% instead of 25%.
+- **More HP early.** Creatures have a few more HP at low levels (level + 13 instead of level + 10), so fights last several turns each way. Late fights barely change.
+- **Wild creatures hit softer.** They fight on instinct, not training, so their hits land at 70% of a trained creature's. On Normal, trainers' creatures hit at 90%, on Easy 80%, and on Hard at full strength.
+- **Pounce at level 7.** Every starter learns Pounce, a plain hit, at level 7, so no starter is stuck with only a weak move against a bad matchup.
+- **Gentler early levels.** Town wild creatures are level 3 to 4, the meadow 4 to 6, and later zones a level or so lower than before. Hal is level 4, Gwen level 5, Teo's second team is 7, 8 and 10, his third 15, 16, 16 and 17, and Elderbark is level 9. Thistlehog is a little weaker.
+- **A human-like test player.** The automated player now plays like a person: it picks a weaker move about a third of the time, uses food only some of the time, and never trains on purpose. With the version 3 numbers it got stuck losing to Hal over and over in 3 of 4 Frillet runs, and was knocked out about 7 times a run with the other starters. With the new numbers, across 12 runs (4 per starter, Normal), it never got stuck at a duel and was knocked out 1 to 5 times a run, about 3 on average. One Hard and one Easy run per starter all finished except one Easy Frillet run. That run and 2 of the Normal Frillet runs stalled at the same place: the test player failed to catch a Sun creature, which the path needs. A person would switch to a weaker creature to catch one; the test player does not.
 
 ## What changed in version 3
 

@@ -38,11 +38,12 @@
     ]],
     ['Battles', [
       'Fight picks one of up to four moves. Bag uses a jar or food. Team swaps who is fighting. Run tries to escape from wild creatures.',
-      'Moves marked ▲ are strong against the foe, and ▼ are weak. Creatures earn XP, gain levels and learn new moves.',
+      'Moves marked ▲ are strong against the foe, and ▼ are weak. Creatures earn XP, gain levels and learn new moves. Every starter learns Pounce, a plain hit, at level 7, so a bad matchup is never hopeless.',
       'Moves do different jobs, shown under each name. An attack shows its type. Guard up makes your creature harder to hurt, and Weaken makes the foe hit softer. Each starter begins with one of each, so against a foe that has the upper hand, guarding or weakening first can turn the fight.',
       'A new attack replaces your weakest attack, and a new support move replaces your oldest support move, so your creature keeps a mix.',
       'Swapping creatures uses your turn, so the foe gets a free hit on the one coming in.',
       'The creatures that fought get full XP. The rest of the team gets half, even if they were knocked out, so nobody falls far behind.',
+      'Wild creatures fight on instinct, not training, so their hits land softer than your creatures\' hits. A trainer\'s creatures are trained, so duels are the real tests.',
       'If your whole team is knocked out, Ren hurries back to the last place he rested and the team is healed. You lose nothing, and you can try the fight again. Prof. Varga in Room 214 will also heal your team for free whenever you talk to her.',
     ]],
     ['Growing up', [
@@ -51,12 +52,13 @@
       'Some kinds grow twice, some once, and a few do not change at all.',
     ]],
     ['Difficulty', [
-      'Menu, then More, then Difficulty. Easy makes trainers two levels lower and less clever. Hard makes them two levels higher and they pick their best move more often. Normal is in between.',
+      'Menu, then More, then Difficulty. Easy makes trainers two levels lower, less clever and softer hitting. Hard makes them two levels higher, they pick their best move more often and hit as hard as your own creatures. Normal is in between.',
       'You can change it at any time, and it is saved with your game.',
     ]],
     ['Types', [
       'Sun beats Moss. Moss beats Brook and Stone. Brook beats Sun and Stone. Stone beats Sun and Gale. Gale beats Moss. Plain moves hit everything for normal damage.',
-      'A move that matches its user\'s own type hits 25% harder.',
+      'A strong move does about 40% more damage, and a weak one about 25% less. A bad matchup makes a fight harder, but it does not end it in two hits.',
+      'A move that matches its user\'s own type hits 15% harder.',
     ]],
     ['Catching and items', [
       'Weaken a creature first: the lower its health, the better the chance. The jar shakes three times, and if it holds, the creature is yours and goes into your log.',

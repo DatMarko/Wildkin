@@ -23,13 +23,15 @@ const TYPES = {
   plain: { name: 'Plain', color: '#cfc6b8' },
 };
 
-// attacker -> defender multipliers (anything missing is 1)
+// attacker -> defender multipliers (anything missing is 1). Kept mild on purpose: a bad matchup
+// should make a fight harder, not end it in two hits.
+const STRONG = 1.4, WEAK = 0.75;
 const CHART = {
-  sun:   { moss: 2, brook: 0.5, stone: 0.5 },
-  moss:  { brook: 2, stone: 2, sun: 0.5, gale: 0.5 },
-  brook: { sun: 2, stone: 2, moss: 0.5 },
-  stone: { gale: 2, sun: 2, brook: 0.5, moss: 0.5 },
-  gale:  { moss: 2, stone: 0.5 },
+  sun:   { moss: STRONG, brook: WEAK, stone: WEAK },
+  moss:  { brook: STRONG, stone: STRONG, sun: WEAK, gale: WEAK },
+  brook: { sun: STRONG, stone: STRONG, moss: WEAK },
+  stone: { gale: STRONG, sun: STRONG, brook: WEAK, moss: WEAK },
+  gale:  { moss: STRONG, stone: WEAK },
   plain: {},                     // Nudge and Pounce work on anything: a safe fallback
 };
 function effectiveness(atk, def) {
@@ -38,7 +40,7 @@ function effectiveness(atk, def) {
 
 // kind: 'hit' does damage, 'heal' restores HP, 'buff' raises its own stat stage, 'weaken' lowers the other side's
 const MOVES = {
-  nudge:    { name: 'Nudge',        type: 'plain', kind: 'hit',  power: 35, acc: 100 },
+  nudge:    { name: 'Nudge',        type: 'plain', kind: 'hit',  power: 40, acc: 100 },
   pounce:   { name: 'Pounce',       type: 'plain', kind: 'hit',  power: 55, acc: 95 },
   flick:    { name: 'Ember Flick',  type: 'sun',   kind: 'hit',  power: 42, acc: 100 },
   sunburst: { name: 'Sunburst',     type: 'sun',   kind: 'hit',  power: 72, acc: 90 },
@@ -73,9 +75,9 @@ const MOVES = {
    the log can count twelve batches while showing every stage. rank 'legend' marks the two
    animals in local stories. origin: what it was and where it met the medium. notes: Ren's
    field notes, from watching it. learn = [level, move]; a line shares one list. */
-const L_PANGO = [[7, 'glow'], [11, 'pounce'], [16, 'sunburst'], [22, 'harden'], [30, 'heatpress']];
-const L_SLOTH = [[7, 'rootrest'], [11, 'bramble'], [16, 'harden'], [22, 'pounce'], [30, 'burrvolley']];
-const L_NEWT = [[7, 'mist'], [11, 'pounce'], [16, 'undertow'], [22, 'tailwind'], [30, 'riptide']];
+const L_PANGO = [[7, 'pounce'], [11, 'glow'], [16, 'sunburst'], [22, 'harden'], [30, 'heatpress']];
+const L_SLOTH = [[7, 'pounce'], [11, 'bramble'], [16, 'rootrest'], [22, 'harden'], [30, 'burrvolley']];
+const L_NEWT = [[7, 'pounce'], [11, 'mist'], [16, 'undertow'], [22, 'tailwind'], [30, 'riptide']];
 const L_GLIDE = [[8, 'tailwind'], [12, 'whirl'], [18, 'pounce'], [26, 'downdraft']];
 const L_CASE = [[8, 'harden'], [13, 'rockslam'], [20, 'pounce'], [28, 'rockfall']];
 const L_HOG = [[9, 'harden'], [13, 'bramble'], [18, 'pounce'], [26, 'burrvolley']];
@@ -186,7 +188,7 @@ const SPECIES = [
       'Has grown a lot since it got the broth. Cave lice usually stop at the size of a thumb.',
       'Strong enough to roll a boulder. Not interested in doing so unless asked.'],
     moves: ['pounce', 'pebble', 'harden'], learn: [[14, 'rockslam'], [20, 'tailwind'], [28, 'rockfall']] },
-  { id: 'thistlehog', name: 'Thistlehog', type: 'moss', stage: 1, evo: ['thornboar', 20], hp: 54, atk: 58, def: 64, spd: 38, rate: 0.4,
+  { id: 'thistlehog', name: 'Thistlehog', type: 'moss', stage: 1, evo: ['thornboar', 20], hp: 52, atk: 52, def: 60, spd: 38, rate: 0.4,
     blurb: 'A burr hog. Its spines have hooked tips, so seeds and burrs stick to it everywhere it goes.',
     origin: 'Burr hogs live under the meadow hedges. One got into the lab bins, and the bins held the spilled broth.',
     notes: ['Rolls into a ball when startled. Then it waits a long time before it unrolls.',
@@ -310,20 +312,20 @@ function phaseAt(clock) {
    A row with a flag only appears once that story flag is set (more of that batch turn up later). */
 const ENCOUNTERS = {
   'campus/,': [['mossling', 40, 2, 4], ['frillet', 10, 2, 3], ['embit', 12, 2, 4, ['evening', 'night']]],
-  'campus/;': [['frillet', 50, 3, 5], ['mossling', 10, 3, 4]],
-  'town/,': [['mossling', 25, 3, 5], ['embit', 30, 3, 6, ['evening', 'night']], ['thistlehog', 12, 4, 6, ['evening', 'night']], ['pebblit', 10, 3, 5]],
-  'town/;': [['frillet', 40, 4, 6], ['mossling', 10, 4, 5]],
-  'meadow/,': [['thistlehog', 22, 5, 8], ['mossling', 15, 5, 7], ['pebblit', 10, 5, 7], ['embit', 18, 5, 8, ['evening', 'night']],
-    ['breezel', 26, 6, 9, null, 'gotBreezel']],
-  'meadow/;': [['frillet', 40, 5, 8], ['reedfin', 10, 7, 9, null, 'gotReedfin']],
-  'grove/"': [['thistlehog', 26, 9, 12], ['mossling', 22, 9, 11], ['pebblit', 8, 9, 11], ['solune', 10, 11, 13, ['morning'], 'gotSolune'],
-    ['elderbark', 4, 13, 15, null, 'gotElderbark'], ['lichenclaw', 6, 14, 15, ['evening', 'night']]],
-  'millbrook/,': [['thistlehog', 20, 10, 13], ['mossling', 15, 10, 12], ['embit', 15, 10, 13, ['evening', 'night']], ['breezel', 15, 10, 13, null, 'gotBreezel']],
-  'millbrook/;': [['frillet', 30, 10, 13], ['reedfin', 30, 11, 14, null, 'gotReedfin'], ['fennewt', 8, 14, 15, ['evening', 'night']]],
-  'road/,': [['pebblit', 25, 12, 15], ['embit', 22, 12, 15], ['thistlehog', 15, 12, 15], ['breezel', 18, 12, 15, null, 'gotBreezel'],
-    ['cindrel', 6, 14, 16, ['afternoon']]],
-  'quarry/&': [['pebblit', 35, 14, 17], ['embit', 20, 14, 17], ['cindrel', 6, 15, 17], ['thistlehog', 10, 14, 17], ['cairnox', 10, 15, 18, null, 'gotCairnox']],
-  'cave/r': [['pebblit', 35, 15, 18], ['cobbleback', 10, 17, 19], ['cairnox', 8, 16, 19, null, 'gotCairnox']],
+  'campus/;': [['frillet', 50, 3, 4], ['mossling', 10, 3, 4]],
+  'town/,': [['mossling', 25, 3, 4], ['embit', 30, 3, 4, ['evening', 'night']], ['thistlehog', 12, 3, 4, ['evening', 'night']], ['pebblit', 10, 3, 4]],
+  'town/;': [['frillet', 40, 3, 4], ['mossling', 10, 3, 4]],
+  'meadow/,': [['thistlehog', 22, 4, 6], ['mossling', 15, 4, 6], ['pebblit', 10, 4, 6], ['embit', 18, 4, 6, ['evening', 'night']],
+    ['breezel', 26, 5, 7, null, 'gotBreezel']],
+  'meadow/;': [['frillet', 40, 4, 6], ['reedfin', 10, 6, 8, null, 'gotReedfin']],
+  'grove/"': [['thistlehog', 26, 9, 11], ['mossling', 22, 9, 11], ['pebblit', 8, 9, 10], ['solune', 10, 11, 12, ['morning'], 'gotSolune'],
+    ['elderbark', 4, 12, 14, null, 'gotElderbark'], ['lichenclaw', 6, 13, 14, ['evening', 'night']]],
+  'millbrook/,': [['thistlehog', 20, 10, 12], ['mossling', 15, 10, 12], ['embit', 15, 10, 12, ['evening', 'night']], ['breezel', 15, 10, 12, null, 'gotBreezel']],
+  'millbrook/;': [['frillet', 30, 10, 12], ['reedfin', 30, 11, 13, null, 'gotReedfin'], ['fennewt', 8, 13, 14, ['evening', 'night']]],
+  'road/,': [['pebblit', 25, 12, 14], ['embit', 22, 12, 14], ['thistlehog', 15, 12, 14], ['breezel', 18, 12, 14, null, 'gotBreezel'],
+    ['cindrel', 6, 14, 15, ['afternoon']]],
+  'quarry/&': [['pebblit', 35, 13, 16], ['embit', 20, 13, 16], ['cindrel', 6, 15, 16], ['thistlehog', 10, 13, 16], ['cairnox', 10, 15, 17, null, 'gotCairnox']],
+  'cave/r': [['pebblit', 35, 14, 17], ['cobbleback', 10, 16, 18], ['cairnox', 8, 16, 18, null, 'gotCairnox']],
   'lakeshore/,': [['breezel', 20, 15, 18, null, 'gotBreezel'], ['kitewing', 6, 18, 20, null, 'gotBreezel'], ['frillet', 15, 15, 18],
     ['mossling', 12, 15, 17], ['solune', 10, 16, 19, ['morning'], 'gotSolune'], ['thistlehog', 12, 15, 18], ['thornboar', 4, 20, 21, ['night']]],
   'lakeshore/;': [['frillet', 20, 16, 19], ['fennewt', 10, 16, 19], ['reedfin', 20, 16, 19, null, 'gotReedfin'],
@@ -344,7 +346,7 @@ const WORLD = {
 };
 
 return {
-  TYPES, CHART, effectiveness, MOVES, SPECIES, SPECIES_BY_ID, KINDS, kindsLogged, ITEMS, ABILITIES,
+  TYPES, CHART, STRONG, WEAK, effectiveness, MOVES, SPECIES, SPECIES_BY_ID, KINDS, kindsLogged, ITEMS, ABILITIES,
   PHASES, PHASE_IDS, DAY_MINUTES, phaseAt, ENCOUNTERS, ENCOUNTER_RATE, WORLD,
 };
 }));
