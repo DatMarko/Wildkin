@@ -155,9 +155,17 @@ test('the "Last time" recap says where Ren was and what to do now', () => {
   assert.match(lines[1], /^Now: .*Grove/);
 });
 
-test('Teo gets stronger each time Ren meets him', () => {
-  const lead = (t) => Math.max(...t.map((m) => m[1]));
-  const t1 = People.teoTeam(1, 'embit'), t2 = People.teoTeam(2, 'embit'), t3 = People.teoTeam(3, 'embit');
-  assert.ok(lead(t1) < lead(t2) && lead(t2) < lead(t3));
-  assert.ok(t1.length < t2.length && t2.length < t3.length);
+test('Teo gets stronger each time Ren meets him: more creatures, then grown forms and gear', () => {
+  for (const starter of ['embit', 'mossling', 'frillet']) {
+    const t1 = People.teoTeam(1, starter), t2 = People.teoTeam(2, starter), t3 = People.teoTeam(3, starter);
+    assert.equal(t1.length, 1, 'the first duel is one against one');
+    assert.ok(t1.length < t2.length && t2.length <= t3.length && t3.length <= 3, 'teams grow to three and stop there');
+    const total = (t) => t.reduce((n, row) => {
+      const sp = D.SPECIES_BY_ID[row[0]];
+      return n + sp.hp + sp.atk + sp.def + sp.spd + (row[1] ? 20 : 0);
+    }, 0);
+    assert.ok(total(t1) < total(t2) && total(t2) < total(t3));
+    assert.ok(t3.some((row) => row[1]), 'the last team wears gear');
+    assert.ok(t1.every((row) => !row[1] && D.SPECIES_BY_ID[row[0]].stage === 1), 'the first is a plain first form');
+  }
 });

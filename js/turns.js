@@ -1,4 +1,4 @@
-/* Wildkin: battle turns. Attacks, experience, fainting, jars and running away. */
+/* Wildkin: battle turns. Attacks, support moves and fainting. */
 (function (WK) {
   'use strict';
   const D = WK.Data, Rules = WK.Rules, UI = WK.UI, Scene = WK.BattleScene, C = WK.BattleCore;
@@ -13,7 +13,7 @@
   async function doHit(side, other, a, d, mv, id) {
     const B = C.B;
     await lunge(side);
-    const scale = side !== 'foe' ? 1 : B.trainer ? (B.opts.power || 1) : Rules.WILD_POWER;
+    const scale = side !== 'foe' ? 1 : B.trainer || B.opts.boss ? (B.opts.power || 1) : (B.opts.wild || 0.6);
     const r = Rules.damage(a, d, id, B.st[side].atk, B.st[other].def, rng, scale);
     if (!r.hit) { WK.Sound.play('miss'); await UI.msg('It missed!', 900); return; }
     const c = C.center(other);
@@ -68,40 +68,10 @@
 
   const foeMove = () => Rules.foeChoice(C.B.wild, C.sp(C.myMon()).type, rng, C.B.st.foe, C.B.opts.best || 0);
 
-  async function showXpEvents(m, events) {
-    for (let i = 0; i < events.length; i++) {
-      const e = events[i], name = C.sp(m).name;
-      if (e.type === 'level') { WK.Sound.play('level'); C.refreshBoxes(); await UI.msg(name + ' grew to level ' + e.lv + '!', 1200); }
-      else if (e.forgot) await UI.msg(name + ' forgot ' + D.MOVES[e.forgot].name + ' and learned ' + D.MOVES[e.move].name + '!', 1500);
-      else await UI.msg(name + ' learned ' + D.MOVES[e.move].name + '!', 1200);
-    }
-  }
-
-  /** Whoever fought gets the full XP. The rest of the team, knocked out or not, gets half and is told in one line. */
-  async function grantXp() {
-    const B = C.B, G = C.G, gain = Math.round(Rules.xpGain(B.wild) * (B.trainer ? 1.5 : 1)), half = Rules.shareXp(gain);
-    const benched = [];
-    for (let i = 0; i < G.party.length; i++) {
-      const m = G.party[i];
-      const fought = B.joined.has(m.uid), events = Rules.addXp(m, fought ? gain : half);
-      if (!fought) { benched.push(m); if (!events.length) continue; }
-      else await UI.msg(C.sp(m).name + ' gained ' + gain + ' XP.', 900);
-      C.refreshBoxes();
-      await showXpEvents(m, events);
-    }
-    if (benched.length) await UI.msg('The rest of the team watched and gained ' + half + ' XP each.', 900);
-  }
-
-  /** A duel won with nobody on Ren's team knocked out: bonus XP for everyone, counted in Play stats. */
+  /** A duel won with nobody on Ren's team knocked out. It pays more (see Runs.prize). */
   async function cleanWin() {
-    const B = C.B, G = C.G, bonus = Rules.cleanBonus(B.foes);
-    B.clean = true;
-    await UI.msg('Clean win! Nobody on Ren\'s team went down. Everyone gets ' + bonus + ' bonus XP.', 1400);
-    for (let i = 0; i < G.party.length; i++) {
-      const events = Rules.addXp(G.party[i], bonus);
-      C.refreshBoxes();
-      await showXpEvents(G.party[i], events);
-    }
+    C.B.clean = true;
+    await UI.msg('Clean win! Nobody on Ren\'s team went down.', 1200);
   }
 
   async function faintAnim(side) {
@@ -116,7 +86,7 @@
     if (B.wild.hp <= 0) {
       await faintAnim('foe');
       await UI.msg(C.nameOf('foe') + ' is out of the fight.', 900);
-      await grantXp();
+      B.downed.push(B.wild.id);
       if (B.foeIdx + 1 >= B.foes.length) { if (B.trainer && B.downs === 0) await cleanWin(); return 'won'; }
       await nextFoe();
       return null;
@@ -147,5 +117,5 @@
     B.swappedByFaint = true;
   }
 
-  WK.Turns = { doMove, foeMove, grantXp, resolveFaints, rng, animate, wait, ease, lerp, fx };
+  WK.Turns = { doMove, foeMove, resolveFaints, rng, animate, wait, ease, lerp, fx };
 }(window.WK));

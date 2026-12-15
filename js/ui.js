@@ -12,7 +12,7 @@
     dialog: $('dialog'), dlgWho: $('dlgWho'), dlgText: $('dlgText'), dlgChoices: $('dlgChoices'),
     battle: $('battle'), log: $('log'),
     foeBox: $('foeBox'), foeName: $('foeName'), foeLv: $('foeLv'), foeType: $('foeType'), foeCaught: $('foeCaught'), foeHp: $('foeHp'),
-    myBox: $('myBox'), myName: $('myName'), myLv: $('myLv'), myType: $('myType'), myHp: $('myHp'), myHpText: $('myHpText'), myXp: $('myXp'), actions: $('actions'), panel: $('panel'),
+    myBox: $('myBox'), myName: $('myName'), myLv: $('myLv'), myType: $('myType'), myHp: $('myHp'), myHpText: $('myHpText'), actions: $('actions'), panel: $('panel'),
     title: $('title'), starter: $('starter'), menu: $('menu'), win: $('win'), help: $('help'), tabbody: $('tabbody'),
     zoneToast: $('zoneToast'), saveToast: $('saveToast'), questToast: $('questToast'), banner: $('zoneBanner'),
   };

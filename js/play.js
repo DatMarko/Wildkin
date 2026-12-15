@@ -118,6 +118,7 @@
     const exit = World.edgeExit(world, s.map, P.x, P.y, d);
     if (!exit) { bump(); return; }
     if (s.map === 'campus' && exit.map === 'town' && !s.flags.has('hasStarter')) { clearHeld(); WK.Story.campusBlock(); return; }
+    if (WK.Runs.isHome(s.map) !== WK.Runs.isHome(exit.map)) { clearHeld(); WK.Story.crossing(exit); return; } // a run starts or ends here
     go(s, exit);
   }
 

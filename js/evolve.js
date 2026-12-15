@@ -1,13 +1,11 @@
-/* Wildkin: a creature growing into its next stage. The screen dims, the old and new
-   shapes flash white, faster and faster, and the new one appears in colour. It runs
-   after a battle for every team member that has reached its growing level. */
+/* Wildkin: the merge scene. The screen dims, the old and new shapes flash white, faster and
+   faster, and the new one appears in colour. Used when two creatures merge on a run. */
 (function (WK) {
   'use strict';
   const Rules = WK.Rules, UI = WK.UI, Dialog = WK.Dialog;
   const { wait } = WK.Anim;
   const FLASHES = 14;
   const SIZE = 64, SCALE = 3;
-  const MAX_STEPS = 2;          // a creature can grow at most twice in one go (a long-unplayed save)
 
   const box = () => document.getElementById('evoPic');
 
@@ -19,34 +17,22 @@
     b.appendChild(c);
   }
 
-  /** Show one creature growing up and change it. Adds the new kind to the log. */
-  async function grow(s, m) {
-    const from = Rules.species(m.id), into = Rules.species(Rules.evoReady(m));
+  /** Show a merge: fromId flashing into intoId (the same id when only a move passed on), then the lines. */
+  async function show(fromId, intoId, lines) {
     const ov = document.getElementById('evolve');
-    frame(from.id, false);
+    frame(fromId, false);
     ov.classList.add('on');
-    await Dialog.say('', ['Something is happening to ' + from.name + '.']);
+    await Dialog.say('', ['The two of them press together. Something is happening to ' + Rules.species(fromId).name + '.']);
     WK.Sound.play('buff');
     for (let i = 0; i < FLASHES; i++) {
-      frame(i % 2 ? into.id : from.id, true);
+      frame(i % 2 ? intoId : fromId, true);
       await wait(Math.max(60, 380 - i * 24));
     }
-    Rules.evolve(m);
-    s.seen.add(m.id); s.caught.add(m.id);
-    frame(into.id, false);
+    frame(intoId, false);
     WK.Sound.play('caught');
-    await Dialog.say('', [from.name + ' grew into ' + into.name + '!', into.blurb]);
+    await Dialog.say('', lines);
     ov.classList.remove('on');
   }
 
-  /** Grow every team member that is ready. Returns how many grew. */
-  async function checkTeam(s) {
-    let n = 0;
-    for (let i = 0; i < s.party.length; i++) {
-      for (let k = 0; k < MAX_STEPS && Rules.evoReady(s.party[i]); k++) { await grow(s, s.party[i]); n += 1; }
-    }
-    return n;
-  }
-
-  WK.Evolve = { grow, checkTeam };
+  WK.Evolve = { show };
 }(window.WK));

@@ -5,61 +5,9 @@
   const M = { tab: 'team', bookSel: null, page: 'quests', open: null, pc: false, using: null };
   const G = () => WK.Game.state;
 
-  function after() {
-    const s = G();
-    WK.Check.check(s.party.length >= 1 && s.party.length <= D.WORLD.maxParty, 'the team size must stay between 1 and 6');
-    WK.Sound.play('blip'); WK.Game.save(true); render(); UI.selectFirst(el.menu);
-  }
-
-  function rowAction(m, i, inParty) {
-    const s = G(), act = node('button', 'act nav');
-    if (!M.pc && (!inParty || i === 0)) { act.style.visibility = 'hidden'; return act; }
-    if (!inParty) {
-      act.textContent = 'Swap in';
-      act.onclick = () => {
-        const m2 = s.stash.splice(i, 1)[0];
-        if (s.party.length < D.WORLD.maxParty) s.party.push(m2); else s.stash.push(s.party.splice(D.WORLD.maxParty - 1, 1, m2)[0]);
-        after();
-      };
-      return act;
-    }
-    if (i > 0) { act.textContent = 'Lead'; act.onclick = () => { s.party.unshift(s.party.splice(i, 1)[0]); after(); }; return act; }
-    const canStore = s.party.length > 1 && s.party.slice(1).some((p) => p.hp > 0);
-    if (canStore) { act.textContent = 'Store'; act.onclick = () => { s.stash.push(s.party.shift()); after(); }; } else act.style.visibility = 'hidden';
-    return act;
-  }
-
-  function monRow(m, i, inParty) {
-    const sp = Rules.species(m.id), row = node('div', 'mon' + (m.hp <= 0 ? ' fainted' : ''));
-    row.appendChild(UI.pixelCanvas(m.id, 32, 2));
-    const mid = node('div'), top = node('div');
-    top.appendChild(node('span', 'nm', sp.name));
-    top.appendChild(node('span', 'lv', 'Lv ' + m.lv));
-    if (inParty && i === 0) top.appendChild(node('span', 'lead', 'LEAD'));
-    mid.appendChild(top); mid.appendChild(UI.badge(sp.type));
-    const bar = node('div', 'mini'), f = node('div'), fr = m.hp / Rules.maxHp(m);
-    f.style.width = fr * 100 + '%'; f.style.background = UI.hpColor(fr);
-    bar.appendChild(f); mid.appendChild(bar);
-    const xpTo = Rules.xpNeed(m.lv);
-    mid.appendChild(node('div', 'moves', m.hp + '/' + Rules.maxHp(m) + ' HP · ' + (m.lv >= D.WORLD.maxLevel ? 'max level' : (xpTo - m.xp) + ' XP to next level')));
-    mid.appendChild(node('div', 'moves', m.moves.map((k) => D.MOVES[k].name).join(', ')));
-    row.appendChild(mid);
-    row.appendChild(rowAction(m, i, inParty));
-    return row;
-  }
-
   function sect(body, t) { body.appendChild(node('div', 'sect', t)); }
 
-  function renderTeam(body) {
-    const s = G();
-    sect(body, 'Your team (' + s.party.length + '/' + D.WORLD.maxParty + ')');
-    for (let i = 0; i < s.party.length; i++) body.appendChild(monRow(s.party[i], i, true));
-    if (!s.party.length) body.appendChild(node('p', 'statnote', 'Nobody yet. Room 214 is on the second floor of the Science Hall.'));
-    if (!M.pc) body.appendChild(node('p', 'statnote', 'You can store and swap creatures at the lab computer in Room 214.'));
-    if (!s.stash.length) return;
-    sect(body, 'Stored on the lab computer (' + s.stash.length + ')');
-    for (let i = 0; i < s.stash.length; i++) body.appendChild(monRow(s.stash[i], i, false));
-  }
+  function renderTeam(body) { WK.RunMenu.team(body, M.pc); }
 
   function bookDetail(id) {
     const s = G(), sp = Rules.species(id), seen = s.seen.has(id), caught = s.caught.has(id);
@@ -70,7 +18,7 @@
     if (seen) { info.appendChild(node('br')); info.appendChild(UI.badge(sp.type)); }
     info.appendChild(node('p', '', seen ? sp.blurb : 'Ren has not seen this one yet. Some only show up at certain times of day.'));
     if (seen) info.appendChild(node('p', '', 'Origin: ' + sp.origin));
-    if (seen && sp.evo) info.appendChild(node('p', 'statnote', 'Grows into ' + (s.seen.has(sp.evo[0]) ? Rules.species(sp.evo[0]).name : 'something new') + ' at level ' + sp.evo[1] + '.'));
+    if (seen && sp.evo) info.appendChild(node('p', 'statnote', 'Merge two of these on a run and one grows into ' + (s.seen.has(sp.evo) ? Rules.species(sp.evo).name : 'something new') + '.'));
     for (let i = 0; caught && i < sp.notes.length && i < 4; i++) info.appendChild(node('p', 'memory', sp.notes[i]));
     if (seen) info.appendChild(node('div', 'statline', (caught ? 'Caught' : 'Seen, not caught yet') + ' · HP ' + sp.hp + ' · Power ' + sp.atk + ' · Guard ' + sp.def + ' · Speed ' + sp.spd));
     det.appendChild(info);
@@ -132,7 +80,8 @@
     sect(body, 'Bag · ' + s.coins + ' coins');
     const keys = Object.keys(D.ITEMS);
     for (let i = 0; i < keys.length; i++) bagRow(body, keys[i]);
-    body.appendChild(node('p', 'statnote', 'Jars are for catching and only work in a battle with a wild creature. Buy more at Hollis Supply in town.'));
+    body.appendChild(node('p', 'statnote', 'Jars are for catching and only work in a battle with a wild creature. Every run starts with at least ' + D.WORLD.runJars + '. Buy more at Hollis Supply in town.'));
+    WK.RunMenu.workbench(body);
   }
 
   function questCard(q, main) {
@@ -176,9 +125,9 @@
       b.addEventListener('click', () => { M.page = id; WK.Sound.play('blip'); render(); UI.selectFirst(el.menu); });
       bar.appendChild(b);
     };
-    tabBtn('quests', 'Quests'); tabBtn('lore', 'Notes (' + v.lore.length + ')');
+    tabBtn('quests', 'Quests'); tabBtn('lore', 'Notes (' + v.lore.length + ')'); tabBtn('bench', 'Workbench');
     body.appendChild(bar);
-    if (M.page === 'lore') renderLore(body, v); else renderQuests(body, v);
+    if (M.page === 'lore') renderLore(body, v); else if (M.page === 'bench') WK.RunMenu.journal(body); else renderQuests(body, v);
   }
 
   function saveText() {
@@ -208,6 +157,9 @@
       ['Average session', Stats.duration(st.sessions ? st.totalSec / st.sessions : 0)], ['Logged', D.kindsLogged(G().caught) + '/' + D.KINDS.length]]);
     sect(body, 'Battles');
     statRows(body, [['Caught', b.caught], ['Won', b.won], ['Clean wins', b.clean], ['Ran away', b.ran], ['Lost', b.lost]]);
+    const rs = st.runs;
+    sect(body, 'Runs');
+    statRows(body, [['Started', rs.started], ['Won', rs.won], ['Team beaten', rs.lost], ['Walked home', rs.home]]);
     sect(body, 'Time in each area');
     const areas = Stats.areasByTime(st), list = node('div', 'statlist');
     for (let i = 0; i < areas.length; i++) {
@@ -231,12 +183,12 @@
 
   function button(text, cls, fn) { const b = node('button', 'btn nav ' + (cls || ''), text); b.onclick = fn; return b; }
 
-  /* Difficulty only changes trainers: how strong their creatures are and how well they pick moves. */
+  /* Difficulty changes how hard the other side hits, and how well trainers and bosses pick moves. */
   const DIFF_NAMES = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
   const DIFF_TEXT = {
-    easy: 'Trainers\' creatures are 2 levels lower and pick moves at random.',
-    normal: 'Trainers fight as they are, and sometimes pick their best move.',
-    hard: 'Trainers\' creatures are 2 levels higher and usually pick their best move.',
+    easy: 'Wild creatures, trainers and bosses hit softer, and trainers pick moves at random.',
+    normal: 'Wild creatures hit a little softer than yours. Trainers and bosses sometimes pick their best move.',
+    hard: 'Everything hits harder, and trainers and bosses usually pick their best move.',
   };
   function nextDifficulty() {
     const list = WK.SaveFormat.DIFFICULTIES, s = G();
@@ -273,10 +225,11 @@
     else renderMore(body);
   }
 
-  /** Open the menu, on a tab if given. atPc: opened from the lab computer, so storage works. */
+  /** Open the menu, on a tab if given. atPc: opened from the lab bench, where the next run is planned. */
   function open(tab, atPc) {
     if (typeof tab === 'string') M.tab = tab;
     M.pc = atPc === true; M.using = null;
+    WK.RunMenu.reset();
     WK.Play.clearHeld();
     WK.Sound.play('blip');
     render();

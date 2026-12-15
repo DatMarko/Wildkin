@@ -29,8 +29,12 @@
     const G = C.G, name = C.sp(w).name, isNew = !G.caught.has(w.id);
     G.caught.add(w.id); G.seen.add(w.id);
     w.uid = Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
-    if (G.party.length < WK.Data.WORLD.maxParty) G.party.push(w);
-    else { G.stash.push(w); await UI.msg(name + ' went to your stash, since your team is full.', 1300); }
+    delete w.boost;
+    w.hp = Math.max(1, w.hp);
+    if (C.B.opts.boss) return isNew; // a boss is logged and the run ends; it stays where it lives
+    const where = WK.Runs.keepCatch(G, w);
+    if (where === 'let go') await UI.msg('The team is full. Ren notes ' + name + ' and lets it go.', 1300);
+    if (where === 'pen') await UI.msg(name + ' goes to the pen at the lab. It can be a partner on a run.', 1300);
     if (isNew) await UI.msg(name + ' added to the log. (' + WK.Data.kindsLogged(G.caught) + ' of ' + WK.Data.KINDS.length + ' kinds)', 1400);
     return isNew;
   }
@@ -109,7 +113,7 @@
   function newBattle(G, foes, opts) {
     return {
       foes, foeIdx: 0, wild: foes[0], trainer: opts.trainer || null, zone: opts.zone || 'meadow', opts,
-      meIdx: G.party.findIndex((p) => p.hp > 0), runs: 0, caught: null, isNew: false, swappedByFaint: false, downs: 0, clean: false,
+      meIdx: G.party.findIndex((p) => p.hp > 0), runs: 0, caught: null, isNew: false, swappedByFaint: false, downs: 0, clean: false, downed: [],
       st: { me: { atk: 0, def: 0 }, foe: { atk: 0, def: 0 } }, jar: { on: false, x: 0, y: 0, glow: 1 }, joined: new Set(),
       anim: { foe: { x: 0, y: 0, a: 1, s: 1, flash: 0 }, me: { x: 0, y: 0, a: 1, s: 0, flash: 0 } },
     };
@@ -144,11 +148,10 @@
     let result = null;
     for (let turn = 0; turn < C.MAX_TURNS && !result; turn++) result = await playTurn(await C.chooseAction());
     if (!result) { await UI.msg('Everyone is too tired to go on. The battle ends.', 1400); result = 'ran'; }
-    if (result === 'caught') await T.grantXp();
     await animate(0.4, (k) => { fx.fade = k; });
     UI.show(el.battle, false);
     el.actions.innerHTML = '';
-    const out = { result, caught: C.B.caught, isNew: C.B.isNew, clean: C.B.clean };
+    const out = { result, caught: C.B.caught, isNew: C.B.isNew, clean: C.B.clean, downed: C.B.downed };
     C.B = null;
     return out;
   }

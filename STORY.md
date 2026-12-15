@@ -34,7 +34,9 @@ Nobody in this story is a chosen one. The creatures are the wildlife of Thistled
 
 ## The story as built
 
-1. **Room 214.** The intro, waking up in the dorm, and Varga's seven messages. Ren picks one of the three under the bench (Embit, Mossling or Frillet). Teo brings one he caught on the window ledge, an even match, and duels him on the spot. Varga heals the team for free whenever Ren talks to her.
+The game is played in runs. Ren sets out from home or a camp with one creature, builds a team on the way, and each big creature he catches wins that run and opens the next part of the story. A lost run sends him back to the lab with his notes and recipes, but not his team.
+
+1. **Room 214.** The intro, waking up in the dorm, and Varga's seven messages. Ren picks one of the three under the bench (Embit, Mossling or Frillet). Teo brings one he caught on the window ledge, an even match, and duels him on the spot. The lab bench is where Ren picks a partner and gear before each run.
 2. **Pip's kite.** In town, Pip says a flying sock took his kite. At the top of Breezy Meadow, Ren meets Breezel. Gale opens leaf piles.
 3. **The Old Grove.** Teo is waiting at the grove for a rematch. In the clearing, Elderbark is standing with its feet in the soil and has no plans to move. Moss grows bridges.
 4. **Millbrook.** The bridge is out. Past it, Reedfin is wedged against the mill wheel, holding Gus's broom. Brook lets Ren wade the shallows.

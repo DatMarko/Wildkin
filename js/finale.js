@@ -44,8 +44,9 @@
     const id = await new Promise((res) => { pick.res = res; });
     UI.overlay(UI.el.starter, false);
     WK.Sound.play('caught');
-    s.party.push(Rules.makeMon(id, D.WORLD.starterLevel, WK.Story.newUid()));
     s.seen.add(id); s.caught.add(id);
+    s.partner = id;
+    WK.Runs.homeTeam(s, WK.Story.newUid());
     s.flags.add('hasStarter'); s.flags.add('starter:' + id);
     WK.Story.give(s, 'jar', D.WORLD.startJars);
     await Dialog.say('', [Rules.species(id).name + ' climbs onto Ren\'s shoulder and stays there.']);

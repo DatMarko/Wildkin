@@ -8,7 +8,9 @@ const World = require('../js/world.js');
 const SaveFormat = require('../js/savefmt.js');
 const Stats = require('../js/stats.js');
 const createSaves = require('../js/save.js');
-const { stateWith, kinds } = require('./helpers.js');
+const Rules = require('../js/rules.js');
+const Runs = require('../js/runs.js');
+const { stateWith, onRun, kinds } = require('./helpers.js');
 
 const world = World.makeWorld();
 
@@ -57,7 +59,7 @@ test('broken saves are refused, not half loaded', () => {
 });
 
 test('damaged details are repaired: bad numbers, unknown ids, an all-fainted team, a spot inside a wall', () => {
-  const raw = SaveFormat.serialize(stateWith(['embit', 'breezel']));
+  const raw = SaveFormat.serialize(onRun(['embit', 'breezel']));
   raw.party[0].hp = 0; raw.party[1].hp = 0;
   raw.party[1].moves = ['gust', 'fireball'];
   raw.bag = { jar: -5, bun: 'lots' }; raw.coins = 1e12; raw.clock = 99999;
@@ -73,7 +75,7 @@ test('damaged details are repaired: bad numbers, unknown ids, an all-fainted tea
   assert.ok(r.ok);
   const s = r.state;
   assert.ok(s.party.some((m) => m.hp > 0), 'someone can fight');
-  assert.deepEqual(s.party[1].moves, ['gust']);
+  assert.deepEqual(s.party[1].moves, D.SPECIES_BY_ID.breezel.moves, 'moves always come from the creature\'s own kit');
   assert.deepEqual(s.bag, { jar: 0, bun: 0, broth: 0 });
   assert.equal(s.coins, 0);
   assert.equal(s.clock, D.WORLD.startClock);
@@ -86,6 +88,78 @@ test('damaged details are repaired: bad numbers, unknown ids, an all-fainted tea
   assert.deepEqual(s.boulders, {}, 'boulder lists of the wrong size are dropped');
   assert.equal(s.stats.totalSec, 0);
   assert.equal(s.stats.stops.length, 0);
+});
+
+test('a run in progress survives save and load: team, gear on it, materials, pack and camps', () => {
+  const s = onRun(['embit', 'breezel', 'pebblit']);
+  s.recipes.add('cinderband'); s.recipes.add('splint');
+  s.run.mats.sun = 3; s.run.mats.stone = 1; s.run.gear = ['splint'];
+  s.party[1].gear = 'cinderband'; s.party[2].hp = 4;
+  s.camps.add('meadow'); s.run.wins = 2;
+  const r = SaveFormat.parse(JSON.stringify(SaveFormat.serialize(s)), world);
+  assert.ok(r.ok, r.reason);
+  assert.deepEqual(r.state.party.map((m) => m.id), ['embit', 'breezel', 'pebblit']);
+  assert.equal(r.state.party[1].gear, 'cinderband');
+  assert.equal(r.state.party[2].hp, 4, 'hurt creatures stay hurt on a run');
+  assert.equal(r.state.run.mats.sun, 3);
+  assert.deepEqual(r.state.run.gear, ['splint']);
+  assert.equal(r.state.run.wins, 2);
+  assert.ok(r.state.camps.has('meadow'));
+});
+
+test('a damaged run is clamped: no negative or huge counts, no made-up gear or camps', () => {
+  const raw = SaveFormat.serialize(onRun(['embit', 'breezel']));
+  raw.run.mats = { sun: -4, stone: 1e9, moss: 'lots' };
+  raw.run.gear = ['cinderband', 'laser', 'splint'];
+  raw.run.kits = ['meadow', 'mars'];
+  raw.run.wins = -3;
+  raw.party[1].gear = 'jetpack';
+  const r = SaveFormat.load(raw, world);
+  assert.ok(r.ok, r.reason);
+  const run = r.state.run;
+  assert.equal(run.mats.sun, 0);
+  assert.equal(run.mats.stone, 0, 'a count out of range is thrown away, not trusted');
+  assert.equal(run.mats.moss, 0);
+  assert.deepEqual(run.gear, ['cinderband', 'splint']);
+  assert.deepEqual(run.kits, ['meadow']);
+  assert.equal(run.wins, 0);
+  assert.equal(r.state.party[1].gear, null);
+});
+
+test('a broken run is dropped, and Ren is home with his partner, rested', () => {
+  const raw = SaveFormat.serialize(onRun(['embit', 'breezel']));
+  raw.run = { mats: 'no' };
+  raw.party[0].hp = 3;
+  const r = SaveFormat.load(raw, world);
+  assert.ok(r.ok, r.reason);
+  assert.equal(r.state.run, null);
+  assert.deepEqual(r.state.party.map((m) => m.id), ['embit']);
+  assert.equal(r.state.party[0].hp, Rules.maxHp(r.state.party[0]));
+});
+
+test('a levelling save (version 3 or 4) carries over: log, notes, bag and story stay, the old team goes back to the wild', () => {
+  for (const v of [3, 4]) {
+    const raw = {
+      v, party: [{ id: 'cindrel', lv: 18, xp: 40, hp: 30, moves: ['flick'], uid: 'a' }, { id: 'pebblit', lv: 12, hp: 20, moves: ['nudge'], uid: 'b' }],
+      stash: [{ id: 'breezel', lv: 9, hp: 20, moves: ['gust'], uid: 'c' }],
+      seen: ['embit', 'cindrel', 'pebblit', 'breezel', 'frillet'], caught: ['embit', 'cindrel', 'pebblit', 'breezel'],
+      flags: ['hasStarter', 'starter:embit', 'teo1', 'gotBreezel'], lore: ['protocol'], bag: { jar: 3, bun: 2, broth: 1 },
+      coins: 320, map: 'town', x: 21, y: 20, clock: 600, day: 3,
+    };
+    const r = SaveFormat.load(raw, world);
+    assert.ok(r.ok, r.reason);
+    const s = r.state;
+    assert.equal(s.migrated, true);
+    assert.equal(s.partner, 'embit', 'the starter becomes the partner');
+    assert.equal(s.run, null, 'Ren starts at home');
+    assert.deepEqual(s.party.map((m) => m.id), ['embit']);
+    assert.ok(s.caught.has('cindrel') && s.caught.has('breezel'), 'the log keeps everything');
+    assert.ok(s.flags.has('teo1') && s.lore.has('protocol'));
+    assert.equal(s.coins, 320);
+    assert.equal(s.bag.bun, 2);
+    assert.ok(Runs.penKinds(s.caught).includes('pebblit'), 'what was caught is in the pen to pick from');
+    assert.ok(s.party.every((m) => m.lv === undefined && m.xp === undefined), 'no levels come across');
+  }
 });
 
 test('a fresh game starts in the dorm with nothing caught and the starting bag', () => {

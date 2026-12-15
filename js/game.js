@@ -33,6 +33,10 @@
   }
 
   /* ---------- starting, loading, the title ---------- */
+  /* Shown once to a player whose save is from the levelling version. */
+  const MOVED_ON = ['There are no levels any more. Ren heads out on runs: one partner, out into the wild, to catch the next big one.',
+    'Your log, notes, story, coins and bag came across. Your old team went back to the wild, and your starter is your partner.',
+    'Out there, beaten creatures leave materials for gear, and two creatures can merge into a stronger one. The lab bench is where you plan each run.']; 
   /** Start playing a state. fresh: a new game, so no "last time" recap. */
   function begin(state, fresh) {
     WK.Check.check(state && state.stats && state.bag, 'a game needs stats and a bag');
@@ -47,7 +51,12 @@
     updateHud();
     if (fresh) return;
     UI.banner(Play.input.zone);
-    WK.Story.busy(() => Dialog.say('Last time', WK.Journal.recap(state, lastArea)));
+    const moved = state.migrated ? MOVED_ON : null;
+    delete state.migrated;
+    WK.Story.busy(async () => {
+      if (moved) await Dialog.say('Wildkin has changed', moved);
+      await Dialog.say('Last time', WK.Journal.recap(state, lastArea));
+    });
   }
 
   function loadPending() {

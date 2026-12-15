@@ -14,10 +14,11 @@
   const MAX_SECONDS = 1e9;       // about 30 years: anything above is a broken save
   const MAX_STEP = 5;            // seconds one tick may add, so a sleeping tab cannot count hours
   const RESULTS = ['won', 'lost', 'caught', 'ran'];
+  const RUN_ENDS = ['won', 'lost', 'home']; // a run ends with a boss caught, the team beaten, or a walk home
 
   function fresh() {
     return { totalSec: 0, sessionSec: 0, sessions: 0, daysPlayed: 0, lastDay: '', areaSec: {},
-      battles: { won: 0, lost: 0, caught: 0, ran: 0, clean: 0 }, stops: [] };
+      battles: { won: 0, lost: 0, caught: 0, ran: 0, clean: 0 }, runs: { started: 0, won: 0, lost: 0, home: 0 }, stops: [] };
   }
 
   const isDay = (d) => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d);
@@ -61,6 +62,13 @@
     return st.battles.clean;
   }
 
+  /** A run started (why 'started') or ended (won, lost or home). Returns the new count. */
+  function recordRun(st, why) {
+    check(isObject(st) && (why === 'started' || RUN_ENDS.includes(why)), 'unknown run event: ' + why);
+    st.runs[why] += 1;
+    return st.runs[why];
+  }
+
   /** Remember where the current session is, so the last save marks where it stopped. */
   function noteStop(st, area, goal) {
     check(isObject(st), 'noteStop needs stats');
@@ -100,6 +108,10 @@
       for (let i = 0; i < RESULTS.length; i++) st.battles[RESULTS[i]] = count(raw.battles[RESULTS[i]]);
       st.battles.clean = count(raw.battles.clean);
     }
+    if (isObject(raw.runs)) {
+      st.runs.started = count(raw.runs.started);
+      for (let i = 0; i < RUN_ENDS.length; i++) st.runs[RUN_ENDS[i]] = count(raw.runs[RUN_ENDS[i]]);
+    }
     if (Array.isArray(raw.stops)) {
       const list = raw.stops.slice(-MAX_STOPS);
       for (let i = 0; i < list.length; i++) {
@@ -113,7 +125,7 @@
   function serialize(st) {
     check(isObject(st), 'serialize needs stats');
     return { totalSec: Math.round(st.totalSec), sessions: st.sessions, daysPlayed: st.daysPlayed, lastDay: st.lastDay,
-      areaSec: Object.assign({}, st.areaSec), battles: Object.assign({}, st.battles), stops: st.stops.map((s) => Object.assign({}, s)) };
+      areaSec: Object.assign({}, st.areaSec), battles: Object.assign({}, st.battles), runs: Object.assign({}, st.runs), stops: st.stops.map((s) => Object.assign({}, s)) };
   }
 
   /** Today's date in the player's own time zone, as YYYY-MM-DD. */
@@ -122,5 +134,5 @@
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
 
-  return { MAX_STOPS, MAX_STEP, fresh, startSession, tick, recordBattle, recordClean, noteStop, areasByTime, duration, load, serialize, today };
+  return { MAX_STOPS, MAX_STEP, fresh, startSession, tick, recordBattle, recordClean, recordRun, noteStop, areasByTime, duration, load, serialize, today };
 }));

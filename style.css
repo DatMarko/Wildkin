@@ -144,6 +144,10 @@ h2 { font-size: 26px; margin-bottom: 6px; }
 .mini > div { height: 100%; border-radius: 9px; }
 .mon .act { padding: 8px 12px; border-radius: 10px; background: rgba(255,255,255,.1); font-weight: 800; font-size: 13px; }
 .mon.fainted { opacity: .55; }
+.mon .acts { display: flex; flex-direction: column; gap: 5px; }
+.matrow { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.matrow .act { padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,.1); font-weight: 800; font-size: 13px; }
+.matrow .act.on { background: var(--gold); color: #2b1800; }
 .moves { color: var(--dim); font-size: 12px; margin-top: 4px; }
 .book { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
 .entry { padding: 6px 4px 9px; border-radius: 14px; background: rgba(255,255,255,.05); text-align: center; position: relative; }
@@ -176,8 +180,6 @@ h2 { font-size: 26px; margin-bottom: 6px; }
 .mon-box .caught { color: var(--good); font-size: 12px; }
 .hp { height: 9px; border-radius: 9px; background: rgba(255,255,255,.12); overflow: hidden; margin-top: 6px; }
 .hpfill { height: 100%; width: 100%; border-radius: 9px; background: var(--good); transition: width .5s ease, background .3s; }
-.xp { height: 4px; border-radius: 4px; background: rgba(255,255,255,.1); overflow: hidden; margin-top: 6px; }
-.xpfill { height: 100%; width: 0; background: #7cc7ff; transition: width .6s ease; }
 .panel {
   position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 12px calc(env(safe-area-inset-bottom, 0px) + 12px);
   background: linear-gradient(180deg, rgba(24,19,52,.92), rgba(18,14,40,.98)); border-top: 1px solid var(--edge);
@@ -292,8 +294,6 @@ canvas.pix, .starter canvas, .mon canvas, .entry canvas, .detail canvas, .winmon
 .mon-box .lv, .mon-box .row.small { color: var(--boxdim); }
 .hp { height: 8px; border-radius: 2px; background: #4a4458; border: 1px solid var(--boxedge); }
 .hpfill { border-radius: 0; }
-.xp { border-radius: 0; background: #d4d0dc; }
-.xpfill { background: #3f8be0; }
 
 .panel { border-radius: 0; border-left: 0; border-right: 0; border-bottom: 0; background: var(--box); }
 .log { color: var(--boxink); font-family: var(--pix); }

@@ -2,7 +2,7 @@
    ability, finds a cache or gets into a battle. */
 (function (WK) {
   'use strict';
-  const D = WK.Data, Rules = WK.Rules, World = WK.World, People = WK.People, Journal = WK.Journal;
+  const D = WK.Data, Rules = WK.Rules, World = WK.World, People = WK.People, Journal = WK.Journal, Runs = WK.Runs;
   const UI = WK.UI, Dialog = WK.Dialog, Play = WK.Play;
   const { animate, fx, wait } = WK.Anim;
   const G = () => WK.Game.state;
@@ -50,28 +50,140 @@
     fx.flash = 0;
   }
 
-  /** Run a battle from the world. foes: creatures. opts: zone, trainer, noRun, unfaintable, scripted, easy. */
+  /** What the knocked-out foes left behind, on a run. Returns a line like "1 Moss tuft and 2 Grit", or ''. */
+  function gather(s, downed) {
+    if (!s.run || !downed.length) return '';
+    const got = {};
+    for (let i = 0; i < downed.length; i++) {
+      const t = Runs.loot(s, downed[i]);
+      if (t) got[t] = (got[t] || 0) + 1;
+    }
+    const keys = Object.keys(got);
+    return keys.map((t) => got[t] + ' ' + D.MATERIALS[t].name).join(' and ');
+  }
+
+  /**
+   * After a battle. On a run: a win gives materials and a short rest; a loss ends the run and Ren is back in the lab.
+   * At home a loss only means a rest. Returns the run summary when the run ended, else null.
+   */
+  function settle(s, out) {
+    if (out.result === 'lost' && !s.run) { World.restTeam(s); return null; }
+    if (out.result === 'lost') {
+      const sum = endRun(s, 'lost');
+      World.blackout(s); Play.place(s);
+      return sum;
+    }
+    const got = gather(s, out.downed);
+    if (s.run && (out.result === 'won' || out.result === 'caught')) Runs.restAfterWin(s);
+    if (got) UI.toast('Ren gathered ' + got + '.', 'save');
+    return null;
+  }
+
+  /** Run a battle from the world. foes: creatures. opts: zone, trainer, boss, noRun, unfaintable, scripted, easy. */
   async function battle(foes, opts) {
     const s = G();
     WK.Check.check(foes.length > 0 && foes.every((m) => D.SPECIES_BY_ID[m.id] !== undefined), 'a battle needs real creatures');
     await intoBattle();
     WK.Game.scene = 'battle';
-    const out = await WK.Battle.run(s, foes, Object.assign({ zone: s.map }, opts));
+    const d = Rules.difficulty(s.settings.difficulty);
+    const out = await WK.Battle.run(s, foes, Object.assign({ zone: s.map, wild: d.wild }, opts));
     WK.Game.scene = 'world';
     WK.Stats.recordBattle(s.stats, out.result);
     if (out.clean) WK.Stats.recordClean(s.stats);
-    if (out.result === 'lost') { World.blackout(s); Play.place(s); }
+    const ended = settle(s, out);
     s.grace = 4;
     UI.show(UI.el.hud, true); UI.show(UI.el.pad, UI.isTouch);
     WK.Game.updateHud();
     await animate(0.35, (k) => { fx.fade = 1 - k; });
     fx.fade = 0;
-    if (out.result === 'lost') await Dialog.say('', People.SCENES.blackout);
+    if (out.result === 'lost') await Dialog.say('', s.run || ended ? People.SCENES.blackout : People.SCENES.practiceLoss);
+    if (ended) await runSummary(ended);
     if (out.caught && out.isNew) await showEntry(out.caught);
-    await WK.Evolve.checkTeam(s);
     Play.refreshFolk(s);
     WK.Game.save(true);
     return out;
+  }
+
+  /* ---------- runs ---------- */
+  function endRun(s, why) {
+    const sum = Runs.endRun(s, why, newUid());
+    WK.Stats.recordRun(s.stats, why);
+    return sum;
+  }
+
+  /** The card at the end of a run: what Ren did, and what he keeps. */
+  async function runSummary(sum) {
+    const head = { won: 'Run won', lost: 'Run over', home: 'Back home' }[sum.why];
+    const lines = ['Ren won ' + sum.wins + (sum.wins === 1 ? ' battle' : ' battles') + ', caught ' + sum.caught + ', made ' + sum.made +
+      ' gear and merged ' + sum.merged + ' times.'];
+    if (sum.why !== 'won') lines.push('The team he had out there stays out there, with its gear and materials. His log, recipes and notes come home with him.');
+    else lines.push('The team he had out there goes back to the wild. His log, recipes and notes come home with him.');
+    lines.push('Next run: pick a partner and the gear to bring at the lab bench.');
+    await Dialog.say(head, lines);
+  }
+
+  /** Where Ren can set out from: home itself, plus every camp he has reached. */
+  function setOutChoices(s) {
+    return [{ label: 'From here', camp: null }].concat(Runs.campsOpen(s).map((c) => ({ label: c.name, camp: c })));
+  }
+
+  /** Walking from home into the wild starts a run; walking back home ends one. dest: where the edge leads. */
+  function crossing(dest) {
+    busy(async () => {
+      const s = G();
+      if (s.run && Runs.isHome(dest.map)) {
+        const i = await Dialog.ask('Head home?', 'Going home ends this run. The team and gear stay out here.', ['Go home', 'Stay out']);
+        if (i !== 0) return;
+        const sum = endRun(s, 'home');
+        await Play.go(s, dest);
+        await runSummary(sum);
+        WK.Game.save(true);
+        return;
+      }
+      if (!s.run && !Runs.isHome(dest.map)) { await setOut(s, dest); return; }
+      await Play.go(s, dest);
+    });
+  }
+
+  /** Pick one camp, three to a page. Returns the camp or null when Ren goes back. */
+  async function pickCamp(camps) {
+    const pages = Math.ceil(camps.length / 3);
+    for (let p = 0; p < pages; p++) {
+      const page = camps.slice(p * 3, p * 3 + 3);
+      const more = p + 1 < pages ? 'More camps' : 'Back';
+      const i = await Dialog.ask('Which camp?', 'Ren starts the run at the camp he picks.', page.map((c) => c.name).concat([more]));
+      if (i < page.length) return page[i];
+    }
+    return null;
+  }
+
+  /** Where to start: here, or a camp. Up to two camps fit on the first question; more go on their own list. */
+  async function whereFrom(s, text) {
+    const opts = setOutChoices(s);
+    if (opts.length <= 3) {
+      const i = await Dialog.ask('Set out?', text, opts.map((o) => o.label).concat(['Not yet']));
+      return i < opts.length ? { camp: opts[i].camp } : null;
+    }
+    for (let round = 0; round < 4; round++) {
+      const i = await Dialog.ask('Set out?', text, ['From here', 'From a camp', 'Not yet']);
+      if (i === 0) return { camp: null };
+      if (i === 2) return null;
+      const c = await pickCamp(Runs.campsOpen(s));
+      if (c) return { camp: c };
+    }
+    return null;
+  }
+
+  async function setOut(s, dest) {
+    const name = Rules.species(s.partner).name;
+    const gear = s.kit ? ' wearing a ' + D.GEAR[s.kit].name : '';
+    const pick = await whereFrom(s, 'Ren takes ' + name + gear + '. Where from?');
+    if (!pick) return;
+    const c = pick.camp;
+    Runs.startRun(s, c ? c.id : null, newUid());
+    WK.Stats.recordRun(s.stats, 'started');
+    await Play.go(s, c ? { map: c.map, x: c.x, y: c.y, dir: c.dir } : dest);
+    UI.toast('Run started. ' + s.bag.jar + ' jars in the bag.', 'save');
   }
 
   async function showEntry(id) {
@@ -86,7 +198,7 @@
   function wildEncounter(key) {
     const s = G(), pick = Rules.pickEncounter(key, World.phaseId(s.clock), s.flags, Math.random);
     if (!pick) return;
-    busy(() => battle([Rules.makeMon(pick.id, pick.lv, newUid())], {}));
+    busy(() => battle([Rules.makeMon(pick, newUid())], {}));
   }
 
   /** Walk someone towards Ren, one tile at a time, until they stand next to him. */
@@ -109,9 +221,9 @@
     await approach(f);
   }
 
-  /** A trainer's team at the chosen difficulty. rows: [[species, level], ...]. */
-  function trainerTeam(s, rows) {
-    return rows.map((r) => Rules.makeMon(r[0], Rules.trainerLevel(r[1], s.settings.difficulty), newUid()));
+  /** A trainer's team. rows: [[species, gear or nothing], ...]. */
+  function trainerTeam(rows) {
+    return rows.map((r) => Rules.makeMon(r[0], newUid(), { gear: r[1] || null }));
   }
 
   /** One line that says what types a trainer uses, so Ren can pick who goes first. */
@@ -133,10 +245,10 @@
   async function trainerFight(f) {
     const s = G(), t = f.tr;
     await Dialog.say('', [typeHint(t.name, t.team)]);
-    const out = await battle(trainerTeam(s, t.team), duelOpts(s, t.name));
+    const out = await battle(trainerTeam(t.team), duelOpts(s, t.name));
     if (out.result === 'won') {
       s.beaten.add(t.id);
-      const prize = t.team.reduce((a, r) => a + r[1], 0) * 8;
+      const prize = Runs.prize(t.team.length, out.clean);
       give(s, 'coins', prize);
       const got = ['Ren got ' + prize + ' coins.'];
       const gift = t.gift || {}, keys = Object.keys(gift);
@@ -179,7 +291,7 @@
     }
     const rows = People.teoTeam(+stage.slice(3), starterOf(s));
     await Dialog.say('', [typeHint('Teo', rows)]);
-    const out = await battle(trainerTeam(s, rows), duelOpts(s, 'Teo'));
+    const out = await battle(trainerTeam(rows), duelOpts(s, 'Teo'));
     if (out.result === 'won') {
       s.flags.add(stage);
       give(s, 'coins', stage === 'teo1' ? 150 : stage === 'teo2' ? 600 : 1200);
@@ -195,16 +307,23 @@
 
   function teoDuel(f) { busy(() => teoBattle(f)); }
 
-  /** A set-piece creature: it waits to be found and cannot be beaten, only caught. */
+  /** A boss: it waits to be found, cannot be knocked out, only worn down and caught. Catching one that ends a run wins it. */
   async function meetBeast(f) {
-    const s = G(), b = f.beast;
+    const s = G(), b = f.beast, d = Rules.difficulty(s.settings.difficulty);
     await Dialog.talk(b.intro);
     if ((s.bag.jar || 0) < 1) { give(s, 'jar', 1); await Dialog.say('', ['One spare jar rattles at the bottom of Ren\'s bag. One will have to do.']); }
-    const out = await battle([Rules.makeMon(b.species, b.lv, newUid())], { noRun: true, unfaintable: true, scripted: true, easy: true });
+    const foe = Rules.makeMon(b.species, newUid(), { boost: b.boost });
+    const out = await battle([foe], { noRun: true, unfaintable: true, scripted: true, easy: true, boss: true, power: d.power, best: d.best });
     if (out.result !== 'caught') return;
     s.flags.add(b.flag);
     Play.refreshFolk(s);
     if (b.flag === 'ending') await WK.Finale.ending();
+    if (b.ends && s.run) {
+      const sum = endRun(s, 'won');
+      World.blackout(s); Play.place(s);
+      await runSummary(sum);
+      WK.Game.save(true);
+    }
   }
 
   /* ---------- people ---------- */
@@ -261,11 +380,21 @@
   }
 
   /* ---------- things in the world ---------- */
+  /** A field kit. At home it heals any time. Out in the wild it is a camp: it heals once a run, and once used Ren can start runs there. */
   async function useKit(m, x, y) {
-    const s = G();
-    World.restAt(s, s.map, Play.P.x, Play.P.y, Play.P.dir);
+    const s = G(), camp = Runs.campAtKit(s.map, x, y);
+    if (!camp || !s.run) {
+      World.restTeam(s);
+      WK.Sound.play('heal'); WK.Game.updateHud();
+      await Dialog.say('Field kit', ['Water, a first aid tin and a bag of broth powder. Ren\'s team rests and is fully healed.']);
+      return;
+    }
+    const isNew = !s.camps.has(camp.id), r = Runs.useCamp(s, camp.id);
+    if (r === 'used') { await Dialog.say(camp.name, ['The kit is empty. Ren used it earlier on this run.']); return; }
     WK.Sound.play('heal'); WK.Game.updateHud();
-    await Dialog.say('Field kit', ['Water, a first aid tin and a bag of broth powder. Ren\'s team rests and is fully healed.', 'If they are ever all knocked out, Ren will hurry back to this kit.']);
+    const lines = ['Water, a first aid tin and a bag of broth powder. Ren\'s team rests and is fully healed.', 'There is only enough for once a run.'];
+    if (isNew) lines.push('Ren marks the camp on his map. He can start later runs from here.');
+    await Dialog.say(camp.name, lines);
     WK.Game.save(false);
   }
 
@@ -290,7 +419,7 @@
       await Dialog.say('', ['It\'s ' + ab.what + '. A ' + D.TYPES[type].name + ' creature could deal with it.']);
       return;
     }
-    const who = s.party.find((m) => Rules.species(m.id).type === type) || s.stash.find((m) => Rules.species(m.id).type === type);
+    const who = s.party.find((m) => Rules.species(m.id).type === type);
     const i = await Dialog.ask('', 'It\'s ' + ab.what + '. Use ' + ab.name + '?', ['Yes', 'No']);
     if (i !== 0) return;
     s.cleared.add(s.map + ':' + x + ',' + y);
@@ -306,7 +435,7 @@
       return;
     }
     await Dialog.talk(['The oven is glowing, but nobody lit it.', 'Something small is asleep on the bottom rack, curled round the last croissant.']);
-    const out = await battle([Rules.makeMon('embit', 8, newUid())], { noRun: true, easy: true });
+    const out = await battle([Rules.makeMon('embit', newUid())], { noRun: true, easy: true });
     if (out.result === 'won' || out.result === 'caught') s.flags.add('ovenEmbit');
   }
 
@@ -325,7 +454,7 @@
     if (t === 'W') { await useKit(m, x, y); return; }
     if (t === 'q' && s.map === 'dorm') { await useBed(); return; }
     if (t === 'z' && s.map === 'bakery') { await oven(); return; }
-    if (t === 'M') { WK.Menu.open('team', true); return; }
+    if (t === 'M') { WK.Menu.open('team', true); return; } // the lab bench: pick the next run's partner and gear
     if (World.abilityFor(t) && t !== 's') { await useAbility(t, x, y); return; }
     const said = People.THINGS[t];
     if (Array.isArray(said)) { await Dialog.say('', said); learn('thing:' + s.map + ':' + t); }
@@ -368,5 +497,5 @@
   }
 
   WK.Story = { interact, wildEncounter, duel, teoStage, teoDuel, battle, showEntry, findCache, locked, campusBlock, shove,
-    newUid, busy, give, starterOf, talkTo };
+    newUid, busy, give, starterOf, talkTo, crossing, runSummary };
 }(window.WK));

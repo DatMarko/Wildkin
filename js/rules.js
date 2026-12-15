@@ -14,12 +14,13 @@
   const { check, isInt, inRange, isObject } = Check;
 
   const MAX_STAGE = 2;
-  const MAX_MOVES = 4;
+  const MAX_MOVES = 6; // a form's four moves, one grafted by a merge and one from gear
   const CRIT_CHANCE = 0.06;
-  /* Wild creatures fight on instinct, not training: their hits land softer than a trained creature's. */
-  const WILD_POWER = 0.7;
   /* A creature using a move of its own type hits a little harder. */
   const STAB = 1.15;
+  /* Every creature fights at the same footing: there are no levels. This is the fixed level the stat and
+     damage formulas use, so a form's numbers only change with its form, its gear and (for bosses) its boost. */
+  const L = 20;
   const ENCOUNTER_CHANCE = 0.1; // the default; data.js ENCOUNTER_RATE can override it per table
 
   /* ---------- small helpers ---------- */
@@ -53,70 +54,110 @@
   function checkMon(m) {
     check(isObject(m), 'creature must be an object');
     check(D.SPECIES_BY_ID[m.id] !== undefined, 'creature has unknown species ' + m.id);
-    check(isInt(m.lv) && m.lv >= 1 && m.lv <= D.WORLD.maxLevel, 'creature level out of range');
+    check(m.gear === null || m.gear === undefined || D.GEAR[m.gear] !== undefined, 'creature wears unknown gear');
+    check(m.boost === undefined || inRange(m.boost, 0.5, 2), 'creature boost out of range');
   }
 
   /* ---------- stats and creatures ---------- */
+  /** The share a creature's gear adds to a stat (0 with no gear). */
+  function gearBonus(m, key) {
+    const g = m.gear ? D.GEAR[m.gear] : null;
+    return g && g[key] ? g[key] : 0;
+  }
+
   function stat(m, key) {
     checkMon(m);
     check(['hp', 'atk', 'def', 'spd'].includes(key), 'unknown stat ' + key);
     const b = species(m.id)[key];
-    const scaled = Math.floor(b * 2 * m.lv / 50);
-    return key === 'hp' ? scaled + m.lv + 13 : scaled + 5;
+    const raw = key === 'hp' ? Math.floor(b * 2 * L / 50) + L + 2 : Math.floor(b * 2 * L / 50) + 5;
+    return Math.floor(raw * (m.boost || 1) * (1 + gearBonus(m, key)));
   }
 
   function maxHp(m) {
     return stat(m, 'hp');
   }
 
-  function xpNeed(lv) {
-    check(isInt(lv) && lv >= 1, 'level must be a positive integer');
-    return Math.floor(10 + lv * lv * 1.6);
-  }
-
-  /** The moves a species knows at a level: its first moves plus what it learned, last four kept. */
-  /** Add a move to a full or partial list. A new attack replaces the weakest attack; a new support move
-      (guard, weaken, heal) replaces the oldest support move, so a creature keeps moves that do different jobs.
-      Returns the move it forgot, or null. */
-  function takeMove(moves, id) {
-    check(Array.isArray(moves) && D.MOVES[id] !== undefined, 'takeMove needs a move list and a real move');
-    if (moves.includes(id)) return null;
-    if (moves.length < MAX_MOVES) { moves.push(id); return null; }
-    const hit = (m) => D.MOVES[m].kind === 'hit';
-    let slot = -1;
-    for (let k = 0; k < moves.length; k++) {
-      if (hit(moves[k]) !== hit(id)) continue;
-      if (slot < 0 || (hit(id) && D.MOVES[moves[k]].power < D.MOVES[moves[slot]].power)) slot = k;
-    }
-    if (slot < 0) slot = 0;
-    const old = moves[slot];
-    moves[slot] = id;
-    return old;
-  }
-
-  function movesAt(id, lv) {
+  /** A new creature at full health. opts.boost: a boss's stat multiplier. opts.gear: gear it wears. */
+  function makeMon(id, uid, opts) {
     const sp = species(id);
-    const moves = sp.moves.slice(0, MAX_MOVES);
-    for (let i = 0; i < sp.learn.length; i++) {
-      const [at, mv] = sp.learn[i];
-      if (lv >= at) takeMove(moves, mv);
-    }
-    return moves;
-  }
-
-  function makeMon(id, lv, uid) {
-    species(id);
-    check(isInt(lv) && lv >= 1 && lv <= D.WORLD.maxLevel, 'new creature level out of range');
     check(typeof uid === 'string' && uid.length > 0, 'new creature needs a uid');
-    const m = { id, lv, xp: 0, moves: movesAt(id, lv), uid, hp: 1 };
+    const o = opts || {};
+    const m = { id, uid, hp: 1, moves: sp.moves.slice(0, 4), graft: null, gear: o.gear || null };
+    if (o.boost) m.boost = o.boost;
+    checkMon(m);
     m.hp = maxHp(m);
     return m;
   }
 
+  /** Every move a creature can use in battle: its form's four, a grafted move, and its gear's move. */
+  function battleMoves(m) {
+    checkMon(m);
+    const out = m.moves.slice(0, 4);
+    const extra = [m.graft, m.gear && D.GEAR[m.gear].move];
+    for (let i = 0; i < extra.length; i++) {
+      if (extra[i] && !out.includes(extra[i])) out.push(extra[i]);
+    }
+    return out;
+  }
+
+  /**
+   * Health back after a battle the team won: a rest for everyone standing, more with a Reed splint, and anyone
+   * knocked out comes round a little. Runs are long, so wins have to undo most of what an even fight costs.
+   */
+  const REST_SHARE = 0.3;
+  const WAKE_SHARE = 0.15;
+  function restShare(m) {
+    return REST_SHARE + gearBonus(m, 'mend');
+  }
+
+  /* ---------- merging ---------- */
+  /** A creature's strongest hit of its own type (what a merge passes on), or null. */
+  function signatureMove(id) {
+    const sp = species(id);
+    let best = null;
+    for (let i = 0; i < sp.moves.length; i++) {
+      const mv = D.MOVES[sp.moves[i]];
+      if (mv.kind !== 'hit' || mv.type !== sp.type) continue;
+      if (best === null || mv.power > D.MOVES[best].power) best = sp.moves[i];
+    }
+    return best;
+  }
+
+  /**
+   * What merging donor into base would do, without doing it. Returns { kind, into?, move? } or { kind: 'no', why }.
+   * Same batch: base grows into its next form. Different batch: base takes the donor's own-type hit.
+   */
+  function mergeResult(base, donor) {
+    checkMon(base); checkMon(donor);
+    check(base.uid !== donor.uid, 'a creature cannot merge with itself');
+    const a = species(base.id), b = species(donor.id);
+    if (a.rank === 'legend' || b.rank === 'legend') return { kind: 'no', why: 'legend' };
+    if (a.kind === b.kind) return a.evo ? { kind: 'grow', into: a.evo } : { kind: 'no', why: 'last form' };
+    const move = signatureMove(donor.id);
+    if (!move || battleMoves(base).includes(move)) return { kind: 'no', why: 'nothing new' };
+    return { kind: 'graft', move };
+  }
+
+  /** Merge donor into base. base is changed and fully healed; the caller removes donor. Returns the result. */
+  function merge(base, donor) {
+    const r = mergeResult(base, donor);
+    check(r.kind !== 'no', 'these two cannot merge');
+    if (r.kind === 'grow') {
+      base.id = r.into;
+      base.moves = species(r.into).moves.slice(0, 4);
+      if (base.graft && base.moves.includes(base.graft)) base.graft = null;
+    } else {
+      base.graft = r.move;
+    }
+    base.hp = maxHp(base);
+    return r;
+  }
+
   /* ---------- battle maths ---------- */
+  /** A stat stage as a multiplier: up a stage is half as much again, down a stage takes a third off. Never zero. */
   function stageMul(s) {
     check(inRange(s, -MAX_STAGE, MAX_STAGE), 'stat stage out of range');
-    return 1 + 0.5 * s;
+    return s >= 0 ? (2 + s) / 2 : 2 / (2 - s);
   }
 
   /**
@@ -135,7 +176,7 @@
     const stab = mv.type === species(att.id).type ? STAB : 1;
     const crit = rng() < CRIT_CHANCE;
     const roll = 0.85 + rng() * 0.15;
-    const base = ((2 * att.lv / 5 + 2) * mv.power * A / Df) / 50 + 2;
+    const base = ((2 * L / 5 + 2) * mv.power * A / Df) / 40 + 2;
     const dmg = Math.max(1, Math.floor(base * stab * eff * (crit ? 1.5 : 1) * roll * k));
     return { hit: true, dmg, eff, crit };
   }
@@ -211,13 +252,14 @@
     checkMon(wild); checkRng(rng);
     check(D.TYPES[targetType] !== undefined, 'unknown target type');
     const low = wild.hp / maxHp(wild) < 0.4;
-    const healMove = wild.moves.find((id) => D.MOVES[id].kind === 'heal');
+    const moves = battleMoves(wild);
+    const healMove = moves.find((id) => D.MOVES[id].kind === 'heal');
     if (low && healMove && rng() < 0.45) return healMove;
     const st = stages || { atk: 0, def: 0 };
-    const buffs = wild.moves.filter((id) => (D.MOVES[id].kind === 'buff' && st[D.MOVES[id].stat] < MAX_STAGE) || D.MOVES[id].kind === 'weaken');
+    const buffs = moves.filter((id) => (D.MOVES[id].kind === 'buff' && st[D.MOVES[id].stat] < MAX_STAGE) || D.MOVES[id].kind === 'weaken');
     if (buffs.length && rng() < 0.15) return buffs[Math.floor(rng() * buffs.length)];
-    const hits = wild.moves.filter((id) => D.MOVES[id].kind === 'hit');
-    if (!hits.length) return wild.moves[0];
+    const hits = moves.filter((id) => D.MOVES[id].kind === 'hit');
+    if (!hits.length) return moves[0];
     const weights = hits.map((id) => D.MOVES[id].power * D.effectiveness(D.MOVES[id].type, targetType));
     if (best && rng() < best) {
       let top = 0;
@@ -227,87 +269,16 @@
     return hits[pickIndex(weights, rng)];
   }
 
-  /* ---------- experience ---------- */
-  function xpGain(wild) {
-    checkMon(wild);
-    const sp = species(wild.id);
-    return Math.max(4, Math.floor((sp.hp + sp.atk + sp.def + sp.spd) / 7 * wild.lv / 5));
-  }
-
-  function learnOnLevel(m, events) {
-    const sp = species(m.id);
-    for (let i = 0; i < sp.learn.length; i++) {
-      const [at, id] = sp.learn[i];
-      if (at !== m.lv || m.moves.includes(id)) continue;
-      events.push({ type: 'learn', move: id, forgot: takeMove(m.moves, id) });
-    }
-  }
-
-  /** Add XP, levelling up as far as it reaches. Returns what happened, in order. */
-  function addXp(m, gain) {
-    checkMon(m);
-    check(isInt(gain) && gain >= 0, 'xp gain must be a whole number');
-    const events = [];
-    m.xp += gain;
-    for (let guard = 0; guard < D.WORLD.maxLevel; guard++) {
-      if (m.lv >= D.WORLD.maxLevel) { m.xp = 0; break; }
-      const need = xpNeed(m.lv);
-      if (m.xp < need) break;
-      const before = maxHp(m);
-      m.xp -= need;
-      m.lv += 1;
-      if (m.hp > 0) m.hp = Math.min(maxHp(m), m.hp + (maxHp(m) - before)); // a fainted creature stays down
-      events.push({ type: 'level', lv: m.lv });
-      learnOnLevel(m, events);
-    }
-    return events;
-  }
-
-  /* ---------- growing up ---------- */
-  /** The species this creature is ready to grow into, or null. */
-  function evoReady(m) {
-    checkMon(m);
-    const e = species(m.id).evo;
-    return e && m.lv >= e[1] ? e[0] : null;
-  }
-
-  /** Grow into the next stage. Level, moves and XP stay; it is hurt by the same share as before. */
-  function evolve(m) {
-    const into = evoReady(m);
-    check(into !== null, 'creature is not ready to grow');
-    const frac = m.hp / maxHp(m);
-    m.id = into;
-    m.hp = m.hp <= 0 ? 0 : clamp(Math.round(frac * maxHp(m)), 1, maxHp(m));
-    return into;
-  }
-
-  /** XP for a team member that sat the fight out: half, at least 1. */
-  function shareXp(gain) {
-    check(isInt(gain) && gain >= 0, 'xp gain must be a whole number');
-    return gain > 0 ? Math.max(1, Math.floor(gain / 2)) : 0;
-  }
-
-  /** Bonus XP for each creature when Ren wins a duel without any of his team being knocked out. */
-  function cleanBonus(foes) {
-    check(Array.isArray(foes) && foes.length > 0, 'cleanBonus needs the beaten team');
-    let sum = 0;
-    for (let i = 0; i < foes.length; i++) { checkMon(foes[i]); sum += foes[i].lv; }
-    return sum * 3;
-  }
-
   /* ---------- difficulty ---------- */
-  /* lv: added to every trainer creature's level. best: chance a trainer picks its strongest move.
-     power: how hard a trainer's creatures hit, next to yours. */
+  /* wild: how hard wild creatures hit, next to yours (they fight on instinct, not training).
+     power: how hard a trainer's or a boss's creatures hit. best: chance a trainer or boss picks its strongest move. */
   const DIFFICULTY = {
-    easy: { lv: -2, best: 0, power: 0.8 }, normal: { lv: 0, best: 0.35, power: 0.9 }, hard: { lv: 2, best: 0.8, power: 1 },
+    easy: { wild: 0.55, power: 0.7, best: 0 },
+    normal: { wild: 0.6, power: 0.85, best: 0.35 },
+    hard: { wild: 0.8, power: 1, best: 0.8 },
   };
   function difficulty(name) {
     return DIFFICULTY[name] || DIFFICULTY.normal;
-  }
-  /** A trainer creature's level at a difficulty, never below 2 or above the cap. */
-  function trainerLevel(lv, name) {
-    check(isInt(lv), 'level must be a whole number');
-    return clamp(lv + difficulty(name).lv, 2, D.WORLD.maxLevel);
   }
 
   /* ---------- encounters ---------- */
@@ -330,18 +301,16 @@
   function zoneRows(key, phaseId, flags) {
     const table = D.ENCOUNTERS[key];
     if (!table) return [];
-    return table.filter((row) => (!row[4] || row[4].includes(phaseId)) && (!row[5] || (flags && flags.has(row[5]))));
+    return table.filter((row) => (!row[2] || row[2].includes(phaseId)) && (!row[3] || (flags && flags.has(row[3]))));
   }
 
-  /** Which creature appears, or null if this tile has no wild creatures right now. */
+  /** Which species appears, or null if this tile has no wild creatures right now. */
   function pickEncounter(key, phaseId, flags, rng) {
     checkRng(rng);
     check(D.PHASE_IDS.includes(phaseId), 'unknown phase ' + phaseId);
     const rows = zoneRows(key, phaseId, flags);
     if (!rows.length) return null;
-    const row = rows[pickIndex(rows.map((r) => r[1]), rng)];
-    const lv = row[2] + Math.floor(rng() * (row[3] - row[2] + 1));
-    return { id: row[0], lv };
+    return rows[pickIndex(rows.map((r) => r[1]), rng)][0];
   }
 
   /** Should stepping onto this tile start a battle? */
@@ -353,9 +322,9 @@
   }
 
   return {
-    MAX_STAGE, MAX_MOVES, ENCOUNTER_CHANCE,
-    clamp, makeRng, species, stat, maxHp, xpNeed, movesAt, makeMon, WILD_POWER,
-    stageMul, damage, hurt, heal, raiseStage, lowerStage, takeMove, cleanBonus, catchChance, rollCatch, runChance, playerFirst, foeChoice,
-    xpGain, addXp, evoReady, evolve, shareXp, DIFFICULTY, difficulty, trainerLevel, pickIndex, zoneRows, pickEncounter, encounterCheck,
+    MAX_STAGE, MAX_MOVES, ENCOUNTER_CHANCE, L, REST_SHARE, WAKE_SHARE,
+    clamp, makeRng, species, stat, maxHp, makeMon, battleMoves, gearBonus, restShare, signatureMove, mergeResult, merge,
+    stageMul, damage, hurt, heal, raiseStage, lowerStage, catchChance, rollCatch, runChance, playerFirst, foeChoice,
+    DIFFICULTY, difficulty, pickIndex, zoneRows, pickEncounter, encounterCheck,
   };
 }));

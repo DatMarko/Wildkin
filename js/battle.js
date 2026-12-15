@@ -11,20 +11,22 @@
   const sp = (m) => Rules.species(m.id);
   const myMon = () => G.party[B.meIdx];
   const nameOf = (side) => (side === 'foe' ? (B.trainer ? B.trainer + '\'s ' : 'The wild ') + sp(B.wild).name : sp(myMon()).name);
+  const ROMAN = ['I', 'II', 'III'];
+  /** The small tag beside a name: Boss for a run's boss, Legend for the two old ones, else the form (I to III). */
+  const formTag = (m) => (m.boost ? 'Boss' : sp(m).rank === 'legend' ? 'Legend' : 'Form ' + ROMAN[sp(m).stage - 1]);
   const center = (side) => { const P = Scene.S.pos[side]; return [P.x + B.anim[side].x, P.y - P.s * 0.4]; };
 
   function refreshBoxes() {
     const w = B.wild, wf = w.hp / Rules.maxHp(w);
-    el.foeName.textContent = sp(w).name; el.foeLv.textContent = 'Lv' + w.lv; UI.typeBadge(el.foeType, sp(w).type);
+    el.foeName.textContent = sp(w).name; el.foeLv.textContent = formTag(w); UI.typeBadge(el.foeType, sp(w).type);
     el.foeHp.style.width = wf * 100 + '%'; el.foeHp.style.background = UI.hpColor(wf);
     el.foeCaught.style.visibility = G.caught.has(w.id) && !B.trainer ? 'visible' : 'hidden';
     const m = myMon();
     if (!m) return;
     const mf = m.hp / Rules.maxHp(m);
-    el.myName.textContent = sp(m).name; el.myLv.textContent = 'Lv' + m.lv; UI.typeBadge(el.myType, sp(m).type);
+    el.myName.textContent = sp(m).name; el.myLv.textContent = formTag(m); UI.typeBadge(el.myType, sp(m).type);
     el.myHp.style.width = mf * 100 + '%'; el.myHp.style.background = UI.hpColor(mf);
     el.myHpText.textContent = m.hp + ' / ' + Rules.maxHp(m) + ' HP';
-    el.myXp.style.width = Math.min(1, m.xp / Rules.xpNeed(m.lv)) * 100 + '%';
   }
 
   function setActions(list, cls) {
@@ -51,7 +53,7 @@
 
   function moveButtons(m, res, back) {
     const foeType = sp(B.wild).type;
-    return m.moves.map((id) => {
+    return Rules.battleMoves(m).map((id) => {
       const mv = D.MOVES[id], eff = mv.kind === 'hit' ? D.effectiveness(mv.type, foeType) : 1;
       return { label: mv.name + (eff > 1 ? ' ▲' : eff < 1 ? ' ▼' : ''), sub: moveJob(mv), color: D.TYPES[mv.type].color, on: () => res({ type: 'move', move: id }) };
     }).concat([{ label: 'Back', back: true, wide: true, on: back }]);
@@ -64,7 +66,7 @@
       if ((i === B.meIdx && !includeCurrent) || p.hp <= 0) continue;
       if (hurtOnly && p.hp >= Rules.maxHp(p)) continue;
       const f = p.hp / Rules.maxHp(p);
-      list.push({ label: sp(p).name + ' Lv' + p.lv, sub: p.hp + '/' + Rules.maxHp(p), color: f > 0.5 ? '#6ee08a' : '#ffc14d', on: () => res(i) });
+      list.push({ label: sp(p).name + (p.gear ? ' +' : ''), sub: p.hp + '/' + Rules.maxHp(p), color: f > 0.5 ? '#6ee08a' : '#ffc14d', on: () => res(i) });
     }
     if (back) list.push({ label: 'Back', back: true, wide: true, on: back });
     return list;
@@ -131,7 +133,7 @@
   WK.BattleCore = {
     get B() { return B; }, set B(v) { B = v; },
     get G() { return G; }, set G(v) { G = v; },
-    MAX_TURNS, sp, myMon, nameOf, center, refreshBoxes, setActions, chooseAction, chooseForced, sendOut, recall,
+    MAX_TURNS, sp, formTag, myMon, nameOf, center, refreshBoxes, setActions, chooseAction, chooseForced, sendOut, recall,
     animate, wait, ease, lerp, fx,
   };
 }(window.WK));
