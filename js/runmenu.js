@@ -209,13 +209,27 @@
     return 'Ren has not tried this pair yet.';
   }
 
-  function tryPair(s) {
-    const r = Runs.craft(s, R.matA, R.matB);
+  function tryPair(s, a, b) {
+    const r = Runs.craft(s, a, b);
     if (r.kind === 'made') UI.toast((r.fresh ? 'New gear! ' : '') + 'Ren made a ' + D.GEAR[r.gear].name + '.', 'save');
     else if (r.kind === 'dud') UI.toast('Nothing holds together. The materials are still in the bag.', 'save');
     else UI.toast('Not enough of those.', 'save');
     WK.Sound.play(r.kind === 'made' ? 'item' : 'bump');
     WK.Game.save(true); WK.Menu.render(); UI.selectFirst(el.menu);
+  }
+
+  /** One button per recipe Ren knows, so he can make it again without picking the pair. */
+  function knownRecipes(body, s) {
+    const gear = Object.keys(D.GEAR).filter((k) => s.recipes.has(k));
+    if (!gear.length) return;
+    sect(body, 'Make again');
+    for (let i = 0; i < gear.length; i++) {
+      const g = D.GEAR[gear[i]], a = g.mats[0], b = g.mats[1];
+      const pair = a === b ? D.MATERIALS[a].name + ' x2' : D.MATERIALS[a].name + ' + ' + D.MATERIALS[b].name;
+      const b2 = btn('Make ' + g.name + ' (' + pair + ')', () => tryPair(s, a, b));
+      if (!Runs.hasMats(s.run, a, b)) b2.disabled = true;
+      body.appendChild(b2);
+    }
   }
 
   function workbench(body) {
@@ -227,14 +241,17 @@
     }
     sect(body, 'Workbench');
     note(body, 'Pick two materials. If they make something, Ren keeps the recipe for good. If not, nothing is used up.');
+    note(body, 'First material');
     matRow(body, s, 'matA');
+    note(body, 'Second material');
     matRow(body, s, 'matB');
     if (R.matA && R.matB) {
       note(body, known(s, R.matA, R.matB));
-      const b = btn('Try ' + D.MATERIALS[R.matA].name + ' and ' + D.MATERIALS[R.matB].name, () => tryPair(s), 'primary');
+      const b = btn('Try ' + D.MATERIALS[R.matA].name + ' and ' + D.MATERIALS[R.matB].name, () => tryPair(s, R.matA, R.matB), 'primary');
       if (!Runs.hasMats(s.run, R.matA, R.matB)) b.disabled = true;
       body.appendChild(b);
     }
+    knownRecipes(body, s);
     sect(body, 'Pack (' + s.run.gear.length + ')');
     if (!s.run.gear.length) note(body, 'Empty. Gear in the pack can be put on in the Team tab.');
     for (let i = 0; i < s.run.gear.length; i++) note(body, D.GEAR[s.run.gear[i]].name + ': ' + D.GEAR[s.run.gear[i]].desc);
