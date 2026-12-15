@@ -49,45 +49,114 @@
   }
 
   function band(b, y, h, col) { b.fillStyle = col; b.fillRect(0, y, V.bw, h); }
-
-  function far(b, bg, top) {
-    for (let x = 0; x < V.bw; x += 4) {
-      let h;
-      if (bg.kind === 'trees') h = 18 + Math.round(Math.abs(Math.sin(x * 0.11)) * 14 / 2) * 2;
-      else if (bg.kind === 'roofs') h = (Math.floor(x / 28) % 3 === 1 ? 10 : 18) + (x % 28 < 14 ? (x % 28) / 2 : (28 - (x % 28)) / 2);
-      else if (bg.kind === 'cliffs') h = 22 + (Math.floor(x / 12) % 3) * 6;
-      else if (bg.kind === 'room') h = 0;
-      else h = 10 + Math.round(Math.sin(x * 0.03) * 5 + Math.sin(x * 0.011) * 4);
-      b.fillStyle = bg.far; b.fillRect(x, top - h, 4, h);
-      b.fillStyle = bg.farD; b.fillRect(x, top - 3, 4, 3);
-    }
-    if (bg.kind === 'water') {
-      b.fillStyle = bg.far; b.fillRect(0, top - 8, V.bw, 8);
-      b.fillStyle = '#d8ecff';
-      for (let i = 0; i < 8; i++) b.fillRect(Math.floor((i * 37 + V.time * 6) % V.bw), top - 6 + (i % 3) * 2, 6, 1);
-    }
+  function px(b, x, y, w, h, col) { b.fillStyle = col; b.fillRect(x, y, w, h); }
+  /** A colour moved toward black (f < 0) or white (f > 0). */
+  function tone(hex, f) {
+    const v = parseInt(hex.slice(1), 16), t = f < 0 ? 0 : 255, a = Math.abs(f);
+    const ch = (sh) => Math.round(((v >> sh) & 255) * (1 - a) + t * a);
+    return 'rgb(' + ch(16) + ',' + ch(8) + ',' + ch(0) + ')';
   }
 
+  /** A colour part way from one to another. */
+  function blend(a, c, t) {
+    const u = parseInt(a.slice(1), 16), v = parseInt(c.slice(1), 16);
+    const ch = (sh) => Math.round(((u >> sh) & 255) * (1 - t) + ((v >> sh) & 255) * t);
+    return 'rgb(' + ch(16) + ',' + ch(8) + ',' + ch(0) + ')';
+  }
+  /** The height of the far skyline at column x, for one kind of place. */
+  function skyline(kind, x, near) {
+    const o = near ? 17 : 0;
+    if (kind === 'trees') return 14 + Math.round(Math.abs(Math.sin((x + o) * 0.13)) * 8 + Math.abs(Math.sin((x + o) * 0.041)) * 6);
+    if (kind === 'roofs') { const k = (x + o) % 28; return (Math.floor((x + o) / 28) % 3 === 1 ? 8 : 14) + (k < 14 ? k / 2 : (28 - k) / 2); }
+    if (kind === 'cliffs') { const t = (v, per) => Math.abs((v % per) - per / 2); return 10 + Math.round(t(x + o, 34) * 0.8 + t(x + o * 2 + 9, 13) * 0.6) + (near ? 0 : 8); }
+    if (kind === 'water') return near ? 0 : 6 + Math.round(Math.sin(x * 0.05) * 3 + Math.sin(x * 0.017) * 3);
+    if (kind === 'room') return 0;
+    return 8 + Math.round(Math.sin((x + o) * 0.03) * 5 + Math.sin((x + o) * 0.011) * 4) + (near ? 0 : 6);
+  }
+  /** How many screen pixels make one pixel of scenery, so the backdrop keeps its look on a big screen. */
+  function unit() { return Math.max(1, Math.min(4, Math.round(V.bw / 180))); }
+  /** Two layers of skyline, the far one paler, each with a darker edge along its top. */
+  function far(b, bg, top) {
+    const k = unit(), water = bg.kind === 'water';
+    const layers = [[water ? '#90b880' : tone(bg.far, 0.25), false, water ? 4 : 6], [bg.far, true, 0]];
+    for (let l = 0; l < 2; l++) {
+      const [col, near, lift] = layers[l];
+      for (let x = 0; x < V.bw; x += 2) {
+        const h = (skyline(bg.kind, Math.floor(x / k), near) + lift) * k;
+        if (h <= 0) continue;
+        px(b, x, top - h, 2, h, col); px(b, x, top - h, 2, k, near ? bg.farD : tone(bg.far, 0.1));
+      }
+    }
+    if (bg.kind === 'roofs') for (let x = 6 * k; x < V.bw; x += 28 * k) { px(b, x, top - 9 * k, 3 * k, 3 * k, '#f8e8a0'); px(b, x + 12 * k, top - 7 * k, 3 * k, 3 * k, '#f8e8a0'); }
+    px(b, 0, top - 3 * k, V.bw, 3 * k, bg.farD);
+    if (water) { px(b, 0, top - 10 * k, V.bw, 10 * k, bg.far); px(b, 0, top - 10 * k, V.bw, k, '#a8d0f8'); px(b, 0, top - 3 * k, V.bw, 3 * k, bg.farD); }
+  }
+  /** A patch of ground for a creature to stand on: a dark rim, the fill, a lit band near the top and a few tufts. */
   function pad(b, P, col) {
     const rx = Math.round(P.s * 0.62), ry = Math.max(4, Math.round(P.s * 0.14));
-    b.fillStyle = col;
-    for (let dy = -ry; dy <= ry; dy++) {
-      const half = Math.round(rx * Math.sqrt(1 - (dy * dy) / (ry * ry)));
-      b.fillRect(P.x - half, P.y + dy - 2, half * 2, 1);
+    const rows = [[rx + 1, ry + 1, tone(col, -0.25)], [rx, ry, col], [rx - 3, ry - 2, tone(col, 0.12)]];
+    for (let k = 0; k < 3; k++) {
+      const [ax, ay, c] = rows[k];
+      if (ay <= 0) continue;
+      b.fillStyle = c;
+      for (let dy = -ay; dy <= ay; dy++) {
+        const half = Math.round(ax * Math.sqrt(1 - (dy * dy) / (ay * ay)));
+        b.fillRect(P.x - half, P.y + dy - 2 - (k === 2 ? 1 : 0), half * 2, 1);
+      }
+    }
+    for (let i = 0; i < 5; i++) {
+      const tx = P.x - rx + 4 + ((i * 37) % Math.max(1, rx * 2 - 8)), ty = P.y - 2 + ((i * 3) % Math.max(1, ry)) - 1;
+      tuft(b, tx, ty, unit(), tone(col, -0.3), tone(col, 0.2));
+    }
+  }
+  /** A small tuft of grass or grit: two dark blades and a lit one between, k pixels to a blade. */
+  function tuft(b, x, y, k, dark, light) {
+    px(b, x, y, k, 2 * k, dark); px(b, x + 2 * k, y, k, 2 * k, dark); px(b, x + k, y - k, k, 2 * k, light);
+  }
+  /** Ground that gets a shade darker toward the viewer, with tufts scattered over it. */
+  function ground(b, bg, horizon) {
+    const steps = 10, h = V.bh - horizon, k = unit();
+    for (let i = 0; i < steps; i++) band(b, horizon + Math.round((h * i) / steps), Math.ceil(h / steps) + 1, tone(bg.ground, -0.012 * i));
+    for (let i = 0; i < 36; i++) {
+      const x = (i * 53 + (i % 7) * 11) % V.bw, y = horizon + 6 * k + ((i * 29 * k) % Math.max(10, S.AH - horizon));
+      tuft(b, x, y, k, bg.pad, tone(bg.ground, 0.15));
+    }
+  }
+  /** The parts of the backdrop that do not move, painted once for each place and screen size. */
+  const still = { key: '', pic: null };
+  function stillBackdrop(bg, zone) {
+    const key = zone + ':' + V.bw + 'x' + V.bh + ':' + S.AH;
+    if (still.key === key && still.pic) return still.pic;
+    const pic = WK.Render.canvas(V.bw, V.bh), b = WK.Render.ctxOf(pic), AH = S.AH, horizon = Math.round(AH * 0.46);
+    const n = bg.sky.length, bands = 10;
+    for (let i = 0; i < bands; i++) {
+      const at = (i / (bands - 1)) * (n - 1), lo = Math.min(n - 2, Math.floor(at));
+      band(b, Math.round((horizon * i) / bands), Math.ceil(horizon / bands) + 1, blend(bg.sky[lo], bg.sky[lo + 1], at - lo));
+    }
+    far(b, bg, horizon + 2);
+    ground(b, bg, horizon + 2);
+    pad(b, S.pos.foe, bg.pad); pad(b, S.pos.me, bg.pad);
+    still.key = key; still.pic = pic;
+    return pic;
+  }
+  /** Slow clouds, outdoors under an open sky. */
+  function clouds(b, horizon) {
+    const k = unit();
+    for (let i = 0; i < 3; i++) {
+      const w = (18 + i * 6) * k, x = Math.round(((i * 97 * k + V.time * (2 + i) * k) % (V.bw + w * 2)) - w), y = 6 * k + i * Math.max(4, Math.round(horizon * 0.2));
+      px(b, x, y + 2 * k, w, 4 * k, '#f4f8fc'); px(b, x + 4 * k, y, w - 10 * k, 3 * k, '#ffffff'); px(b, x + 2 * k, y + 6 * k, w - 4 * k, k, '#d8e4f0');
     }
   }
 
   function backdrop(b, zone, clock) {
-    const bg = bgFor(zone), AH = S.AH, horizon = Math.round(AH * 0.46);
-    band(b, 0, Math.round(horizon * 0.4), bg.sky[0]);
-    band(b, Math.round(horizon * 0.4), Math.round(horizon * 0.35), bg.sky[1]);
-    band(b, Math.round(horizon * 0.75), horizon, bg.sky[2]);
-    far(b, bg, horizon + 2);
-    band(b, horizon + 2, V.bh, bg.ground);
-    b.fillStyle = bg.pad;
-    for (let i = 0; i < 30; i++) b.fillRect((i * 53) % V.bw, horizon + 8 + ((i * 29) % Math.max(10, AH - horizon)), 3, 1);
-    pad(b, S.pos.foe, bg.pad); pad(b, S.pos.me, bg.pad);
+    const bg = bgFor(zone), horizon = Math.round(S.AH * 0.46);
+    b.drawImage(stillBackdrop(bg, zone), 0, 0);
     const outdoor = bg !== BG.room && bg !== BG.cave;
+    if (outdoor && bg !== BG.grove) clouds(b, horizon);
+    if (bg.kind === 'water') {
+      b.fillStyle = '#d8ecff';
+      for (let i = 0; i < 8; i++) b.fillRect(Math.floor((i * 37 + V.time * 6) % V.bw), horizon - 4 + (i % 3) * 2, 6, 1);
+    }
     const dark = outdoor ? World.lighting(clock).dark * 0.7 : 0;
     if (dark > 0.01) { b.globalAlpha = dark; b.fillStyle = '#10143a'; b.fillRect(0, 0, V.bw, V.bh); b.globalAlpha = 1; }
   }
