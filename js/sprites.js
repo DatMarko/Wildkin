@@ -40,19 +40,20 @@
 
   function head(g, look, dir, y, side) {
     if (side) {
-      fill(g, 4, y, 8, 3, 'h'); fill(g, 4, y + 3, 7, 5, 's'); fill(g, 9, y + 2, 3, 5, 'h');
-      fill(g, 3, y + 5, 1, 1, 's');
-      if (dir !== 3) g[y + 4][5] = 'e';
+      fill(g, 5, y, 7, 1, 'h'); fill(g, 4, y + 1, 8, 2, 'h'); fill(g, 4, y + 3, 7, 5, 's'); fill(g, 9, y + 2, 3, 5, 'h');
+      fill(g, 4, y + 3, 2, 1, 'h'); fill(g, 3, y + 5, 1, 1, 's'); fill(g, 5, y + 7, 4, 1, 'S'); g[y + 5][8] = 'S';
+      if (dir !== 3) { g[y + 4][5] = 'e'; g[y + 5][5] = 'e'; }
       if (look.glasses) { fill(g, 4, y + 4, 3, 1, 'g'); g[y + 4][5] = 'e'; }
       if (look.beard) fill(g, 4, y + 6, 4, 2, 'h');
     } else {
-      fill(g, 4, y, 8, 2, 'h'); fill(g, 3, y + 1, 10, 3, 'h');
-      if (dir === 3) fill(g, 3, y + 4, 10, 4, 'h');
-      else {
+      fill(g, 5, y, 6, 1, 'h'); fill(g, 4, y + 1, 8, 1, 'h'); fill(g, 3, y + 2, 10, 2, 'h');
+      if (dir === 3) { fill(g, 3, y + 4, 10, 3, 'h'); fill(g, 4, y + 7, 8, 1, 'h'); } else {
         fill(g, 4, y + 3, 8, 5, 's'); fill(g, 3, y + 3, 1, 3, 'h'); fill(g, 12, y + 3, 1, 3, 'h');
-        g[y + 5][5] = 'e'; g[y + 5][10] = 'e';
-        if (look.glasses) { fill(g, 4, y + 5, 3, 1, 'g'); fill(g, 9, y + 5, 3, 1, 'g'); g[y + 5][5] = 'e'; g[y + 5][10] = 'e'; }
-        if (look.beard) fill(g, 4, y + 6, 8, 2, 'h');
+        fill(g, 4, y + 3, 3, 1, 'h'); g[y + 3][10] = 'h'; g[y + 3][11] = 'h';
+        fill(g, 5, y + 4, 1, 2, 'e'); fill(g, 10, y + 4, 1, 2, 'e');
+        fill(g, 5, y + 7, 6, 1, 'S'); g[y + 6][4] = 'S'; g[y + 6][11] = 'S';
+        if (look.glasses) { fill(g, 4, y + 4, 3, 1, 'g'); fill(g, 9, y + 4, 3, 1, 'g'); }
+        if (look.beard) { fill(g, 4, y + 6, 8, 2, 'h'); fill(g, 6, y + 6, 4, 1, 's'); }
       }
     }
     if (look.long) { fill(g, 3, y + 3, 1, 6, 'h'); fill(g, 12, y + 3, 1, 6, 'h'); if (dir === 3) fill(g, 4, y + 7, 8, 2, 'h'); }
@@ -65,9 +66,9 @@
     if (look.apron && dir !== 3) fill(g, 5, y + 1, 6, tall + 1, 'a');
     const swing = frame === 1 ? 1 : frame === 3 ? -1 : 0;
     if (side) {
-      fill(g, 6, y + 1 + swing, 2, 3, 's');
+      fill(g, 6, y + swing, 2, 3, 'u'); fill(g, 6, y + 3 + swing, 2, 1, 's');
     } else {
-      fill(g, 2, y + 1, 2, tall - 1, 't'); fill(g, 12, y + 1, 2, tall - 1, 't');
+      fill(g, 2, y + 1, 2, tall - 1, 'u'); fill(g, 12, y + 1, 2, tall - 1, 'u');
       fill(g, 2, y + tall - 1 + (swing > 0 ? 1 : 0), 2, 1, 's'); fill(g, 12, y + tall - 1 + (swing < 0 ? 1 : 0), 2, 1, 's');
     }
     const ly = y + tall, legs = kid ? 2 : 3;
@@ -87,11 +88,29 @@
     fill(g, 4, y + legs + l, 3, 1, 'o'); fill(g, 9, y + legs + r, 3, 1, 'o');
   }
 
+  /** A colour moved toward black (f < 0) or white (f > 0), for shading. */
+  function tone(hex, f) {
+    const v = parseInt(hex.slice(1), 16), t = f < 0 ? 0 : 255, a = Math.abs(f);
+    const ch = (sh) => Math.round(((v >> sh) & 255) * (1 - a) + t * a);
+    return 'rgb(' + ch(16) + ',' + ch(8) + ',' + ch(0) + ')';
+  }
   function colourOf(look, k) {
     const shade = { h: look.hair, s: look.skin, e: INK, t: look.shirt, p: look.pants, o: '#3a2a22', c: look.cap || look.hair, g: '#20242c', a: '#f4f0e8' };
+    if (k === 'u') return tone(look.shirt, -0.18);
+    if (k === 'S') return tone(look.skin, -0.14);
+    if (k.length === 2) return tone(shade[k[0]], k[1] === '-' ? -0.22 : 0.22);
     return shade[k];
   }
-
+  /** Light from the top left: the right and lower edge of each patch of colour goes darker, the top left edge of hair and shirt lighter. */
+  function lit(g, x, y) {
+    const k = g[y][x];
+    if (k === 'e' || k === 'g' || k === 'o' || k === 'S' || k === 'u') return k;
+    const right = x === PW - 1 || g[y][x + 1] !== k, below = y === PH - 1 || g[y + 1][x] !== k;
+    const above = y === 0 || g[y - 1][x] !== k, left = x === 0 || g[y][x - 1] !== k;
+    if ((right && x >= 8) || (below && (k === 't' || k === 'p' || k === 'a'))) return k + '-';
+    if ((above && x < 9 && (k === 'h' || k === 'c')) || (left && (k === 't' || k === 'h'))) return k + '+';
+    return k;
+  }
   /** Paint a grid to a canvas, with a 1px dark outline round the whole figure. */
   function paintGrid(g, colour) {
     const cv = R.canvas(PW, PH), c = R.ctxOf(cv);
@@ -105,7 +124,7 @@
     for (let y = 0; y < PH; y++) {
       for (let x = 0; x < PW; x++) {
         if (!g[y][x]) continue;
-        c.fillStyle = colour(g[y][x]); c.fillRect(x, y, 1, 1);
+        c.fillStyle = colour(lit(g, x, y)); c.fillRect(x, y, 1, 1);
       }
     }
     return cv;
