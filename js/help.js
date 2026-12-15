@@ -50,9 +50,10 @@
     ['Merging', [
       'On a run, open the Team tab and tap Merge on the creature you want to keep. Pick the one that joins it, then tap Yes, merge in the box that appears. The other one is gone for good, and the one that stays is fully healed.',
       'You need at least two creatures on the run team. Catch one and the Merge button shows up.',
-      'Two of the same kind: the one that stays grows into its next form, with new moves and much more strength. This is how creatures grow up.',
-      'Two different kinds: no change of form. The one that stays only learns the other one\'s strongest move of its own type. Catch a second of the same kind to grow one.',
-      'The legends never merge, and a creature at its last form cannot grow any more.',
+      'Any two can merge. The one that stays grows into its next form, with new moves and much more strength.',
+      'Two of the same kind give a pure next form. Two different kinds also mix: the one that stays learns the other one\'s strongest move and takes on part of its look, like an Embit\'s heat plates, a Frillet\'s frill or a Mossling\'s moss. Its name shows it too: a Mossling merged into an Embit makes a Mossy Cindrel.',
+      'A creature at its last form can still take another kind\'s look and move. Only one mix shows at a time: a new one replaces the old.',
+      'The legends never merge.',
     ]],
     ['Duels', [
       'Other students and locals want to battle. If one of them sees you, they walk over and the duel starts. You cannot run from a duel. Winning pays coins. Win without any of your creatures being knocked out for a clean win, which pays half as much again.',

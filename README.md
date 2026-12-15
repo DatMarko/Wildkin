@@ -20,7 +20,7 @@ The story moves through people and places. Professor Varga, the townsfolk and th
 - **Runs:** walking out of town into the wild starts a run. Ren takes one creature, his partner, and whatever gear he chose at the lab bench. A run ends when he catches the big creature at the end of an area (a win, and the story moves on), walks back home, or his whole team is knocked out.
 - **Nothing levels up.** A creature is as strong as its form and its gear. Getting stronger on a run means catching more creatures, making gear and merging.
 - **Materials and gear:** every creature Ren beats leaves one material of its type. Two materials at the workbench (in the menu) make a piece of gear if the pair is a recipe. Ren remembers every recipe and every pair that made nothing, for good.
-- **Merging:** two creatures of the same kind merge into the next form, so two Embits make a Cindrel. A different kind passes on one of its moves instead. The donor is gone.
+- **Merging:** any two creatures can merge. The one that stays grows into its next form, so two Embits make a Cindrel. A different kind also passes on its best move and part of its look (a crest, a fin, plates, moss, spines and so on), and the name shows the mix: a Mossling merged into an Embit makes a Mossy Cindrel. The donor is gone.
 - **What carries over:** the log, notes, story, coins, the bag, beaten trainers, recipes, merges tried and camps found. The team, its gear and its materials stay out in the wild.
 - **Camps:** field kits out in the wild heal the team once a run. Using one marks the camp, and later runs can start there.
 - **Partner:** at the lab bench, pick any first form in the log as the next partner, and one piece of gear you have made before for it to wear.
@@ -37,7 +37,7 @@ The story moves through people and places. Professor Varga, the townsfolk and th
 - **Journal (J):** the main story's current step, every side quest and what is finished. When you load a save, a short "Last time" recap says where Ren was and what to do now.
 - **Notes:** 16 notes to find in signs, objects, hidden spots and story moments. Sparkles mark the hidden spots.
 - **Log:** every creature Ren has seen or caught, where it met the broth, when it grows, and his field notes on its habits.
-- **Growing up:** every kind grows in stages, the way the real animal would. Merging two of a kind on a run grows one into its next form, with a short scene. [CREATURES.md](CREATURES.md) explains each line.
+- **Growing up:** every kind grows in stages, the way the real animal would. Merging on a run grows one into its next form, with a short scene; a different kind also leaves part of its look on it (`js/mix.js`). [CREATURES.md](CREATURES.md) explains each line.
 - **Workbench (in the journal):** every recipe found, every pair that made nothing, and every merge tried.
 - **Fair fights:** early trainers bring one creature, trainers say which types they use before a duel, and there is an Easy, Normal or Hard setting. Three tough trainers stand off the main path for anyone who wants a harder test.
 - **Play stats (in the menu):** playtime per session and per area, days played, battles, catches, and runs started, won and lost. They stay in your save and are never sent anywhere.
@@ -67,7 +67,7 @@ npm run check     # the Power of 10 rules check
 The tests cover:
 
 - **The battle maths:** type matchups, stat stages, damage, catching, running, and that no creature has a level or XP.
-- **Runs:** starting, ending, what stays and what goes, camps, catching onto the team, the workbench and its memory, gear, and merging (every kind can be merged up to its last form, legends cannot be merged).
+- **Runs:** starting, ending, what stays and what goes, camps, catching onto the team, the workbench and its memory, gear, and merging (any two merge, the keeper grows and a different kind adds its traits and move; legends cannot be merged).
 - **Fight balance (simulated fights):** a bad starter matchup still takes more than three hits, a fresh partner wins most wild fights in town and the meadow, early wild fights last several rounds without dragging, every starter can beat every early one-creature trainer, the first big creature can be caught alone, and later ones need a grown or geared team but not a perfect one.
 - **Encounters:** every table sits on real map tiles, and time of day and story flags decide who is out.
 - **The world:** every map edge joins both ways, every door leads into its room and back out, and every person, trainer, sign, cache and note spot can be reached. The story gates open one field ability at a time, and the cave boulder puzzle can be solved. These tests found five map bugs in version 2 that the automated playthrough missed, all now fixed.
@@ -97,6 +97,7 @@ js/save.js            where saves go: this device and the Claude account
 js/tiles.js, mappaint.js, mapcache.js, sprites.js   the map and character pixel art, all drawn in code
 js/bodies.js, bodypaint.js   creature body plans (64 by 64) and the painter that shades and outlines them
 js/evolve.js          the merge scene
+js/mix.js             how a merged creature looks: the donor kind's trait drawn on the keeper's back (pure)
 js/runmenu.js         the team, workbench and partner screens in the menu
 js/render.js, view.js, anim.js   drawing the world, the camera, fades
 js/battlescene.js, battle.js, turns.js, fight.js   the battle screen and turns

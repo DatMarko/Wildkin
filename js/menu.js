@@ -18,7 +18,7 @@
     if (seen) { info.appendChild(node('br')); info.appendChild(UI.badge(sp.type)); }
     info.appendChild(node('p', '', seen ? sp.blurb : 'Ren has not seen this one yet. Some only show up at certain times of day.'));
     if (seen) info.appendChild(node('p', '', 'Origin: ' + sp.origin));
-    if (seen && sp.evo) info.appendChild(node('p', 'statnote', 'Merge two of these on a run and one grows into ' + (s.seen.has(sp.evo) ? Rules.species(sp.evo).name : 'something new') + '.'));
+    if (seen && sp.evo) info.appendChild(node('p', 'statnote', 'Merge one of these with any other creature on a run and it grows into ' + (s.seen.has(sp.evo) ? Rules.species(sp.evo).name : 'something new') + '.'));
     for (let i = 0; caught && i < sp.notes.length && i < 4; i++) info.appendChild(node('p', 'memory', sp.notes[i]));
     if (seen) info.appendChild(node('div', 'statline', (caught ? 'Caught' : 'Seen, not caught yet') + ' · HP ' + sp.hp + ' · Power ' + sp.atk + ' · Guard ' + sp.def + ' · Speed ' + sp.spd));
     det.appendChild(info);

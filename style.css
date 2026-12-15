@@ -177,7 +177,8 @@ h2 { font-size: 26px; margin-bottom: 6px; }
 .mon-box.mine { right: 10px; }
 .mon-box .row { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
 .mon-box .row.small { font-size: 12px; color: var(--dim); margin-top: 4px; }
-.mon-box b { font-size: 16px; }
+.mon-box b { font-size: 16px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mon-box b.long { font-size: 13.5px; }
 .mon-box .lv { font-size: 13px; color: var(--dim); font-weight: 700; }
 .mon-box .type { font-size: 10.5px; font-weight: 800; letter-spacing: .08em; padding: 1px 8px; border-radius: 99px; color: #1a1430; margin-top: 3px; }
 .mon-box .caught { color: var(--good); font-size: 12px; }

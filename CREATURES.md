@@ -6,7 +6,9 @@ Every creature in Wildkin is a wild animal of Thistledown. None of them is an ob
 2. **Give it one change that suits where it lives here.** Heat-soaking scales for a bakery yard, moss in the fur for an ivy wall, a stone case for quarry grit.
 3. **Grow it the way that animal really grows.** Larvae become adults, kits become adults, adults keep growing in the right conditions. Every stage keeps the body plan, the palette and at least one feature of the stage before, so a line reads as one animal getting older.
 
-The growth broth in the story does not invent anything. It speeds up changes each kind already goes through, which is why creatures grow in stages. In the game a creature grows when Ren merges two of its kind on a run: the merge stands in for the weeks of feeding the broth skips.
+The growth broth in the story does not invent anything. It speeds up changes each kind already goes through, which is why creatures grow in stages. In the game a creature grows when Ren merges it with another on a run: the merge stands in for the weeks of feeding the broth skips. When the other one is a different kind, the broth carries some of it across too, so the one that stays grows that kind's trait: an Embit's heat plates, a Mossling's moss and flowers, a Frillet's frill, a Breezel's gliding feathers, a Pebblit's stony knobs, a Cairnox's iron spikes, a Thistlehog's quills, a Reedfin's sail, a Solune's mane or a Tidewyrm's sea fin, in that kind's colours, with a few markings on its flank.
+
+Every sprite was redrawn in version 5.1 so each head sits where that animal's would, with an eye big enough to read at the small sizes the team list uses.
 
 All designs are original. None is traced, copied or adapted from any game, show or franchise. Sprites are 64 by 64 pixels, drawn in code from body plans in `js/bodies.js` (shapes and colour ramps) by `js/bodypaint.js` (shading and outline). Each line uses one small palette, a few colour ramps of three or four shades each. A test checks that every stage shares at least three of its main colours with the stage before.
 

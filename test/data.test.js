@@ -74,6 +74,33 @@ test('every creature has a pixel body plan that paints cleanly at every size the
   assert.equal(Object.keys(PLANS).length, D.SPECIES.length, 'no plans for creatures that do not exist');
 });
 
+test('a merged creature carries the other kind\'s traits: it paints cleanly, looks different from the plain form, and every donor looks different', () => {
+  const Paint = require('../js/bodypaint.js');
+  const { PLANS } = require('../js/bodies.js');
+  const Mix = require('../js/mix.js');
+  const key = (pic) => Buffer.from(pic.data).toString('base64');
+  for (const sp of D.SPECIES) {
+    if (sp.rank === 'legend') continue;
+    const plain = key(Paint.paint(PLANS[sp.id], 64, {})), seen = new Set([plain]);
+    for (const kind of Object.keys(D.MIXES)) {
+      if (kind === sp.kind) continue;
+      const plan = Mix.plan(sp.id, kind);
+      for (const size of [24, 32, 48, 64]) {
+        const { edge } = coverage(Paint.paint(plan, size, {}), size);
+        assert.equal(edge, 0, `${sp.id} with ${kind} traits at ${size}px fits inside its box`);
+      }
+      const big = Paint.paint(plan, 64, {});
+      assert.ok(Paint.colours(big) <= 48, `${sp.id} with ${kind} traits keeps a small palette (${Paint.colours(big)})`);
+      const k = key(big);
+      assert.ok(!seen.has(k), `${sp.id} with ${kind} traits looks different from the plain form and from every other mix`);
+      seen.add(k);
+    }
+  }
+  assert.equal(Mix.plan('cindrel', 'mossling'), Mix.plan('cindrel', 'mossling'), 'a mixed plan is built once');
+  assert.throws(() => Mix.plan('cindrel', 'unicorn'));
+  assert.deepEqual(Object.keys(D.MIXES).sort(), [...D.KINDS].filter((k) => D.SPECIES_BY_ID[k].rank !== 'legend').sort(), 'every kind that can merge has a trait');
+});
+
 test('each stage of a line looks like the same animal: they share most of their colours', () => {
   const Paint = require('../js/bodypaint.js');
   const { PLANS } = require('../js/bodies.js');

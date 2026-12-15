@@ -27,31 +27,47 @@ test('merging two of the same kind grows the one that stays into its next form, 
   assert.equal(s.run.merged, 1);
 });
 
-test('merging two different kinds passes on the donor\'s strongest move of its own type', () => {
+test('any two kinds merge: the keeper grows, learns the donor\'s best move and carries its traits', () => {
   const s = onRun(['embit', 'mossling']);
   const [base, donor] = s.party;
   const r = Runs.mergeTeam(s, base.uid, donor.uid);
-  assert.deepEqual([r.kind, r.move], ['graft', 'leaf']);
-  assert.equal(base.id, 'embit', 'it stays what it was');
-  assert.ok(Rules.battleMoves(base).includes('leaf'));
-  // a second graft replaces the first
-  const s2 = onRun(['cindrel', 'breezel']);
-  s2.party[0].graft = 'leaf';
-  Runs.mergeTeam(s2, s2.party[0].uid, s2.party[1].uid);
-  assert.equal(s2.party[0].graft, 'gust');
+  assert.deepEqual([r.kind, r.into, r.move, r.mix, r.fromMix], ['mix', 'cindrel', 'leaf', 'mossling', null]);
+  assert.equal(base.id, 'cindrel', 'it grows into its next form');
+  assert.deepEqual(base.moves, D.SPECIES_BY_ID.cindrel.moves);
+  assert.ok(Rules.battleMoves(base).includes('leaf'), 'and keeps the donor\'s move');
+  assert.equal(base.mix, 'mossling');
+  assert.equal(Rules.nameOf(base), 'Mossy Cindrel', 'its name shows the mix');
+  assert.equal(base.hp, Rules.maxHp(base));
+  // a second mix replaces the first look and the first learned move
+  s.party.push(mon('breezel'));
+  const r2 = Runs.mergeTeam(s, base.uid, s.party[1].uid);
+  assert.deepEqual([r2.into, r2.move, r2.mix, r2.fromMix], ['kilnback', 'gust', 'breezel', 'mossling']);
+  assert.equal(Rules.nameOf(base), 'Feathered Kilnback');
 });
 
-test('a grown form drops a grafted move its new kit already has, and some merges are refused', () => {
+test('a last form still takes another kind\'s look and move; a same-kind or nothing-new merge is refused with a reason', () => {
+  const k = mon('kilnback');
+  assert.deepEqual(Rules.mergeResult(k, mon('frillet')), { kind: 'mix', into: 'kilnback', move: Rules.signatureMove('frillet'), mix: 'frillet' });
+  Rules.merge(k, mon('frillet'));
+  assert.equal(k.id, 'kilnback', 'no further form');
+  assert.equal(k.mix, 'frillet');
+  assert.deepEqual(Rules.mergeResult(k, mon('frillet')), { kind: 'no', why: 'nothing new' }, 'the same look and move again adds nothing');
+  assert.deepEqual(Rules.mergeResult(mon('kilnback'), mon('embit')), { kind: 'no', why: 'last form' });
+  // a donor's move the new form already knows is not learned again, but the look still passes on
+  const c = Rules.mergeResult(mon('cindrel'), mon('solune'));
+  assert.deepEqual([c.kind, c.into, c.move, c.mix], ['mix', 'kilnback', null, 'solune']);
+});
+
+test('a grown form drops a grafted move its new kit already has, and legends never merge', () => {
   const m = mon('embit');
   m.graft = 'sunburst'; // cindrel's own kit has it
   Rules.merge(m, mon('embit'));
   assert.equal(m.id, 'cindrel');
   assert.equal(m.graft, null);
-  assert.deepEqual(Rules.mergeResult(mon('kilnback'), mon('embit')), { kind: 'no', why: 'last form' });
+  assert.equal(m.mix, null, 'two of a kind give a pure form');
   assert.deepEqual(Rules.mergeResult(mon('lumoth'), mon('embit')), { kind: 'no', why: 'legend' });
   assert.deepEqual(Rules.mergeResult(mon('embit'), mon('elderbark')), { kind: 'no', why: 'legend' });
   assert.deepEqual(Rules.mergeResult(mon('embit'), mon('cindrel')), { kind: 'grow', into: 'cindrel' }, 'any two of a kind grow the one that stays');
-  assert.equal(Rules.mergeResult(mon('cindrel'), mon('solune')).kind, 'no', 'Solune\'s best sun move is one Cindrel already has');
   const a = mon('embit');
   assert.throws(() => Rules.mergeResult(a, a), WildkinError);
   assert.throws(() => Rules.merge(mon('kilnback'), mon('embit')), WildkinError);
@@ -160,7 +176,7 @@ test('ending a run: the team and gear stay out there, and everything Ren learned
   s.camps.add('meadow');
   s.coins = 500;
   const sum = Runs.endRun(s, 'lost', nextUid());
-  assert.deepEqual(sum, { why: 'lost', from: 'home', wins: 0, caught: 0, made: 1, merged: 1, team: ['embit', 'pebblit'], lostGear: 1 });
+  assert.deepEqual(sum, { why: 'lost', from: 'home', wins: 0, caught: 0, made: 1, merged: 1, team: ['cindrel', 'pebblit'], lostGear: 1 });
   assert.equal(s.run, null);
   assert.deepEqual(s.party.map((m) => [m.id, m.gear, m.graft, m.hp === Rules.maxHp(m)]), [['embit', null, null, true]], 'the partner, fresh, as it set out');
   assert.ok(s.recipes.has('gritwrap') && s.merges.size === 1 && s.camps.has('meadow') && s.coins === 500);

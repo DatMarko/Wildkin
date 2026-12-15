@@ -178,13 +178,13 @@
   function mergeTeam(s, baseUid, donorUid) {
     checkRun(s);
     const base = member(s, baseUid), donor = member(s, donorUid);
-    const before = base.id;
+    const before = base.id, beforeMix = base.mix || null;
     const r = Rules.merge(base, donor);
     if (donor.gear) s.run.gear.push(donor.gear);
     s.party = s.party.filter((p) => p.uid !== donorUid);
     if (s.merges.size < MAX_KNOWN) s.merges.add(before + '>' + donor.id);
     s.run.merged += 1;
-    return Object.assign({ from: before, donor: donor.id }, r);
+    return Object.assign({ from: before, fromMix: beforeMix, donor: donor.id }, r);
   }
 
   /* ---------- battles and camps ---------- */

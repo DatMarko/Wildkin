@@ -94,12 +94,13 @@ test('a run in progress survives save and load: team, gear on it, materials, pac
   const s = onRun(['embit', 'breezel', 'pebblit']);
   s.recipes.add('cinderband'); s.recipes.add('splint');
   s.run.mats.sun = 3; s.run.mats.stone = 1; s.run.gear = ['splint'];
-  s.party[1].gear = 'cinderband'; s.party[2].hp = 4;
+  s.party[1].gear = 'cinderband'; s.party[2].hp = 4; s.party[0].mix = 'mossling';
   s.camps.add('meadow'); s.run.wins = 2;
   const r = SaveFormat.parse(JSON.stringify(SaveFormat.serialize(s)), world);
   assert.ok(r.ok, r.reason);
   assert.deepEqual(r.state.party.map((m) => m.id), ['embit', 'breezel', 'pebblit']);
   assert.equal(r.state.party[1].gear, 'cinderband');
+  assert.deepEqual(r.state.party.map((m) => m.mix), ['mossling', null, null], 'a merged creature keeps the look it took on');
   assert.equal(r.state.party[2].hp, 4, 'hurt creatures stay hurt on a run');
   assert.equal(r.state.run.mats.sun, 3);
   assert.deepEqual(r.state.run.gear, ['splint']);
@@ -114,6 +115,8 @@ test('a damaged run is clamped: no negative or huge counts, no made-up gear or c
   raw.run.kits = ['meadow', 'mars'];
   raw.run.wins = -3;
   raw.party[1].gear = 'jetpack';
+  raw.party[0].mix = 'dragon';
+  raw.party[1].mix = 'breezel'; // its own kind: no mix
   const r = SaveFormat.load(raw, world);
   assert.ok(r.ok, r.reason);
   const run = r.state.run;
@@ -124,6 +127,7 @@ test('a damaged run is clamped: no negative or huge counts, no made-up gear or c
   assert.deepEqual(run.kits, ['meadow']);
   assert.equal(run.wins, 0);
   assert.equal(r.state.party[1].gear, null);
+  assert.deepEqual(r.state.party.map((m) => m.mix), [null, null], 'made-up or impossible traits are dropped');
 });
 
 test('a broken run is dropped, and Ren is home with his partner, rested', () => {

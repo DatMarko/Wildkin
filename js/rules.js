@@ -56,6 +56,13 @@
     check(D.SPECIES_BY_ID[m.id] !== undefined, 'creature has unknown species ' + m.id);
     check(m.gear === null || m.gear === undefined || D.GEAR[m.gear] !== undefined, 'creature wears unknown gear');
     check(m.boost === undefined || inRange(m.boost, 0.5, 2), 'creature boost out of range');
+    check(m.mix === undefined || m.mix === null || D.MIXES[m.mix] !== undefined, 'creature carries unknown traits');
+  }
+
+  /** A creature's name as the player sees it: "Mossy Cindrel" once a Mossling has merged into it. */
+  function nameOf(m) {
+    const n = species(m.id).name;
+    return m.mix && D.MIXES[m.mix] ? D.MIXES[m.mix].word + ' ' + n : n;
   }
 
   /* ---------- stats and creatures ---------- */
@@ -82,7 +89,7 @@
     const sp = species(id);
     check(typeof uid === 'string' && uid.length > 0, 'new creature needs a uid');
     const o = opts || {};
-    const m = { id, uid, hp: 1, moves: sp.moves.slice(0, 4), graft: null, gear: o.gear || null };
+    const m = { id, uid, hp: 1, moves: sp.moves.slice(0, 4), graft: null, gear: o.gear || null, mix: null };
     if (o.boost) m.boost = o.boost;
     checkMon(m);
     m.hp = maxHp(m);
@@ -124,8 +131,9 @@
   }
 
   /**
-   * What merging donor into base would do, without doing it. Returns { kind, into?, move? } or { kind: 'no', why }.
-   * Same batch: base grows into its next form. Different batch: base takes the donor's own-type hit.
+   * What merging donor into base would do, without doing it. Returns { kind, into, move?, mix? } or { kind: 'no', why }.
+   * Same kind: base grows into its next form. A different kind: base still grows if it can, takes the donor's
+   * own-type hit if that is new to it, and carries the donor's traits (mix). The legends never merge.
    */
   function mergeResult(base, donor) {
     checkMon(base); checkMon(donor);
@@ -133,22 +141,25 @@
     const a = species(base.id), b = species(donor.id);
     if (a.rank === 'legend' || b.rank === 'legend') return { kind: 'no', why: 'legend' };
     if (a.kind === b.kind) return a.evo ? { kind: 'grow', into: a.evo } : { kind: 'no', why: 'last form' };
-    const move = signatureMove(donor.id);
-    if (!move || battleMoves(base).includes(move)) return { kind: 'no', why: 'nothing new' };
-    return { kind: 'graft', move };
+    const into = a.evo || base.id, sig = signatureMove(donor.id);
+    const fresh = sig && !species(into).moves.slice(0, 4).includes(sig) && base.graft !== sig;
+    if (!a.evo && !fresh && base.mix === b.kind) return { kind: 'no', why: 'nothing new' };
+    return { kind: 'mix', into, move: fresh ? sig : null, mix: b.kind };
   }
 
   /** Merge donor into base. base is changed and fully healed; the caller removes donor. Returns the result. */
   function merge(base, donor) {
     const r = mergeResult(base, donor);
     check(r.kind !== 'no', 'these two cannot merge');
-    if (r.kind === 'grow') {
+    if (r.into !== base.id) {
       base.id = r.into;
       base.moves = species(r.into).moves.slice(0, 4);
-      if (base.graft && base.moves.includes(base.graft)) base.graft = null;
-    } else {
-      base.graft = r.move;
     }
+    if (r.kind === 'mix') {
+      base.mix = r.mix;
+      if (r.move) base.graft = r.move;
+    }
+    if (base.graft && base.moves.includes(base.graft)) base.graft = null;
     base.hp = maxHp(base);
     return r;
   }
@@ -323,7 +334,7 @@
 
   return {
     MAX_STAGE, MAX_MOVES, ENCOUNTER_CHANCE, L, REST_SHARE, WAKE_SHARE,
-    clamp, makeRng, species, stat, maxHp, makeMon, battleMoves, gearBonus, restShare, signatureMove, mergeResult, merge,
+    clamp, makeRng, species, stat, maxHp, makeMon, battleMoves, gearBonus, restShare, signatureMove, mergeResult, merge, nameOf,
     stageMul, damage, hurt, heal, raiseStage, lowerStage, catchChance, rollCatch, runChance, playerFirst, foeChoice,
     DIFFICULTY, difficulty, pickIndex, zoneRows, pickEncounter, encounterCheck,
   };

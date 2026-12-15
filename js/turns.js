@@ -94,7 +94,7 @@
     if (C.myMon().hp > 0) return null;
     B.downs += 1;
     await faintAnim('me');
-    await UI.msg(C.sp(C.myMon()).name + ' can\'t go on!', 1000);
+    await UI.msg(Rules.nameOf(C.myMon()) + ' can\'t go on!', 1000);
     if (!G.party.some((p) => p.hp > 0)) {
       await UI.msg('Ren has no creatures left who can fight.', 1400);
       return 'lost';

@@ -77,7 +77,7 @@
     G.bag[k] -= 1; WK.Game.updateHud();
     const got = Rules.heal(m, k === 'broth' ? 1 : Math.min(1, it.heal / Rules.maxHp(m)));
     WK.Sound.play('heal'); C.refreshBoxes();
-    await UI.msg(C.sp(m).name + (k === 'bun' ? ' ate the honey bun' : ' drank the broth') + ' and got ' + got + ' HP back.', 1200);
+    await UI.msg(Rules.nameOf(m) + (k === 'bun' ? ' ate the honey bun' : ' drank the broth') + ' and got ' + got + ' HP back.', 1200);
   }
 
   /** One full turn. Returns 'ran', 'caught', 'won', 'lost' or null to keep going. */

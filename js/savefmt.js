@@ -45,7 +45,7 @@
   /** Game state -> plain object ready for JSON. */
   function serialize(state) {
     check(isObject(state) && Array.isArray(state.party), 'serialize needs a game state');
-    const mon = (m) => ({ id: m.id, hp: m.hp, moves: m.moves.slice(), graft: m.graft || null, gear: m.gear || null, uid: m.uid });
+    const mon = (m) => ({ id: m.id, hp: m.hp, moves: m.moves.slice(), graft: m.graft || null, gear: m.gear || null, mix: m.mix || null, uid: m.uid });
     const r = state.run;
     return {
       v: VERSION, party: state.party.map(mon), partner: state.partner, kit: state.kit,
@@ -84,6 +84,7 @@
     const gear = typeof m.gear === 'string' && D.GEAR[m.gear] ? m.gear : null;
     const out = Rules.makeMon(id, typeof m.uid === 'string' && m.uid ? m.uid.slice(0, 40) : uidFallback, { gear });
     out.graft = graft;
+    out.mix = typeof m.mix === 'string' && D.MIXES[m.mix] && m.mix !== D.SPECIES_BY_ID[id].kind ? m.mix : null;
     out.hp = Math.round(num(m.hp, 0, Rules.maxHp(out), Rules.maxHp(out)));
     return out;
   }

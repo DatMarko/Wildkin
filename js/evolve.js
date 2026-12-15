@@ -9,26 +9,29 @@
 
   const box = () => document.getElementById('evoPic');
 
-  function frame(id, white) {
+  function frame(id, white, mix) {
     const b = box();
     b.innerHTML = '';
-    const c = UI.pixelCanvas(id, SIZE, SCALE);
+    const c = UI.pixelCanvas(id, SIZE, SCALE, 'full', mix);
     if (white) c.classList.add('white');
     b.appendChild(c);
   }
 
-  /** Show a merge: fromId flashing into intoId (the same id when only a move passed on), then the lines. */
-  async function show(fromId, intoId, lines) {
-    const ov = document.getElementById('evolve');
-    frame(fromId, false);
+  /**
+   * Show a merge: the old look flashing into the new, then the lines. look: { fromMix, intoMix, fromName },
+   * the kinds whose traits each look carries (null for none) and the name the creature had before.
+   */
+  async function show(fromId, intoId, lines, look) {
+    const ov = document.getElementById('evolve'), k = look || {};
+    frame(fromId, false, k.fromMix);
     ov.classList.add('on');
-    await Dialog.say('', ['The two of them press together. Something is happening to ' + Rules.species(fromId).name + '.']);
+    await Dialog.say('', ['The two of them press together. Something is happening to ' + (k.fromName || Rules.species(fromId).name) + '.']);
     WK.Sound.play('buff');
     for (let i = 0; i < FLASHES; i++) {
-      frame(i % 2 ? intoId : fromId, true);
+      if (i % 2) frame(intoId, true, k.intoMix); else frame(fromId, true, k.fromMix);
       await wait(Math.max(60, 380 - i * 24));
     }
-    frame(intoId, false);
+    frame(intoId, false, k.intoMix);
     WK.Sound.play('caught');
     await Dialog.say('', lines);
     ov.classList.remove('on');

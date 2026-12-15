@@ -26,9 +26,9 @@
   /** One creature's card. actions: buttons for the right-hand side. */
   function monCard(m, actions, lead) {
     const sp = Rules.species(m.id), row = node('div', 'mon' + (m.hp <= 0 ? ' fainted' : ''));
-    row.appendChild(UI.pixelCanvas(m.id, 32, 2));
+    row.appendChild(UI.pixelCanvas(m.id, 32, 2, 'full', m.mix));
     const mid = node('div'), top = node('div');
-    top.appendChild(node('span', 'nm', sp.name));
+    top.appendChild(node('span', 'nm', Rules.nameOf(m)));
     top.appendChild(node('span', 'lv', formTag(m.id)));
     if (lead) top.appendChild(node('span', 'lead', 'LEAD'));
     mid.appendChild(top); mid.appendChild(UI.badge(sp.type));
@@ -71,30 +71,42 @@
 
   /** What merging donor into m does, in words: the result if it can, or why it cannot. */
   function mergeText(m, donor) {
-    const r = Rules.mergeResult(m, donor), a = Rules.species(m.id).name, b = Rules.species(donor.id).name;
-    if (r.kind === 'grow') return a + ' grows into ' + (G().seen.has(r.into) ? Rules.species(r.into).name : 'its next form') + '.';
-    if (r.kind === 'graft') return a + ' learns ' + D.MOVES[r.move].name + '. It does not change form.';
-    return { legend: 'Can\'t merge: legends do not merge.', 'last form': 'Can\'t merge: ' + a + ' is already at its last form.',
-      'nothing new': 'Can\'t merge: ' + a + ' already knows ' + b + '\'s best move.' }[r.why];
+    const r = Rules.mergeResult(m, donor), a = Rules.nameOf(m), b = Rules.species(donor.id).name;
+    const grown = r.into && r.into !== m.id ? 'grows into ' + (G().seen.has(r.into) ? Rules.species(r.into).name : 'its next form') : '';
+    if (r.kind === 'grow') return a + ' ' + grown + '.';
+    if (r.kind === 'mix') {
+      const did = [grown || 'keeps its form', r.move ? 'learns ' + D.MOVES[r.move].name : '', 'takes on ' + D.MIXES[r.mix].look + ' from ' + b];
+      return a + ' ' + did.filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' and $1') + '.';
+    }
+    return { legend: 'Can\'t merge: legends do not merge.', 'last form': 'Can\'t merge: ' + a + ' is fully grown, and two of the same kind have nothing new to give each other.',
+      'nothing new': 'Can\'t merge: ' + a + ' already has ' + b + '\'s look and best move.' }[r.why];
   }
 
   async function doMerge(s, m, donor) {
+    const fromName = Rules.nameOf(m);
     const r = Runs.mergeTeam(s, m.uid, donor.uid);
     R.pick = null;
     WK.Menu.close(true);
-    await WK.Evolve.show(r.from, m.id, r.kind === 'grow'
-      ? [Rules.species(r.from).name + ' grew into ' + Rules.species(m.id).name + '!', Rules.species(m.id).blurb]
-      : [Rules.species(m.id).name + ' learned ' + D.MOVES[r.move].name + ' from ' + Rules.species(r.donor).name + '.',
-        Rules.species(r.donor).name + ' is part of it now.']);
+    await WK.Evolve.show(r.from, m.id, mergeLines(r, m, fromName), { fromMix: r.fromMix, intoMix: m.mix, fromName });
     s.seen.add(m.id); s.caught.add(m.id);
     WK.Game.save(true);
     WK.Menu.open('team');
   }
 
+  /** What the merge scene says afterwards. */
+  function mergeLines(r, m, fromName) {
+    const now = Rules.nameOf(m), donor = Rules.species(r.donor).name;
+    if (r.kind === 'grow') return [fromName + ' grew into ' + now + '!', Rules.species(m.id).blurb];
+    const lines = [r.from !== m.id ? fromName + ' grew into ' + now + '!' : fromName + ' is now ' + now + '.',
+      'It has ' + D.MIXES[r.mix].look + ', from ' + donor + '.'];
+    if (r.move) lines.push('It learned ' + D.MOVES[r.move].name + ' from ' + donor + ' too.');
+    return lines;
+  }
+
   /** The yes/no box once a partner for the merge is picked. Separate buttons, so a quick double tap cannot merge by accident. */
   function mergeConfirm(body, s, m, d) {
     const box = node('div', 'confirm');
-    const who = d.id === m.id ? 'the other ' + Rules.species(d.id).name + ' into this one' : Rules.species(d.id).name + ' into ' + Rules.species(m.id).name;
+    const who = d.id === m.id ? 'the other ' + Rules.species(d.id).name + ' into this one' : Rules.species(d.id).name + ' into ' + Rules.nameOf(m);
     box.appendChild(node('p', 'statnote', 'Merge ' + who + '? ' +
       mergeText(m, d) + ' ' + Rules.species(d.id).name + ' leaves the team for good.' + (d.gear ? ' Its gear goes back in the pack.' : '')));
     const row = node('div', 'confirmrow');
@@ -108,9 +120,9 @@
   }
 
   function mergeChoices(body, s, m) {
-    const name = Rules.species(m.id).name;
+    const name = Rules.nameOf(m);
     sect(body, 'Merge into ' + name + ': pick the one that joins it');
-    note(body, 'Same kind: ' + name + ' grows into its next form. A different kind: ' + name + ' only learns that creature\'s best move and keeps its form. Either way the other one is used up.');
+    note(body, 'Any two merge. ' + name + ' grows into its next form if it has one. A different kind also gives it that creature\'s best move and part of its look. The other one is used up.');
     const others = s.party.filter((p) => p.uid !== m.uid);
     let focus = null;
     for (let i = 0; i < others.length; i++) {
@@ -133,7 +145,7 @@
       if (R.pick.kind === 'gear') gearChoices(body, s, m); else mergeChoices(body, s, m);
     }
     if (s.party.length < 2) note(body, 'Catch another creature on this run and a Merge button shows up here.');
-    note(body, 'This team only lasts for this run. Merge two of the same kind and one grows into its next form. Merge two different kinds and one only learns a move.');
+    note(body, 'This team only lasts for this run. Merge any two: the one you keep grows into its next form. Two of the same kind give a pure next form. A different kind also passes on its best move and part of its look, like a crest, a fin or moss.');
   }
 
   /* ---------- between runs: the lab bench ---------- */
@@ -231,7 +243,10 @@
   /* ---------- the journal page ---------- */
   function mergeName(key) {
     const [a, b] = key.split('>');
-    return Rules.species(a).name + ' + ' + Rules.species(b).name;
+    const sa = D.SPECIES_BY_ID[a], sb = D.SPECIES_BY_ID[b];
+    if (!sa || !sb) return key;
+    if (sa.kind === sb.kind) return sa.name + ' + ' + sb.name + ': ' + (sa.evo ? 'grows into its next form' : 'nothing new');
+    return sa.name + ' + ' + sb.name + ': ' + (D.MIXES[sb.kind] ? D.MIXES[sb.kind].word + ' ' + D.SPECIES_BY_ID[sa.evo || a].name : 'a mix');
   }
 
   function journal(body) {

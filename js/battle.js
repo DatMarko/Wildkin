@@ -10,7 +10,7 @@
 
   const sp = (m) => Rules.species(m.id);
   const myMon = () => G.party[B.meIdx];
-  const nameOf = (side) => (side === 'foe' ? (B.trainer ? B.trainer + '\'s ' : 'The wild ') + sp(B.wild).name : sp(myMon()).name);
+  const nameOf = (side) => (side === 'foe' ? (B.trainer ? B.trainer + '\'s ' : 'The wild ') + sp(B.wild).name : Rules.nameOf(myMon()));
   const ROMAN = ['I', 'II', 'III'];
   /** The small tag beside a name: Boss for a run's boss, Legend for the two old ones, else the form (I to III). */
   const formTag = (m) => (m.boost ? 'Boss' : sp(m).rank === 'legend' ? 'Legend' : 'Form ' + ROMAN[sp(m).stage - 1]);
@@ -24,7 +24,7 @@
     const m = myMon();
     if (!m) return;
     const mf = m.hp / Rules.maxHp(m);
-    el.myName.textContent = sp(m).name; el.myLv.textContent = formTag(m); UI.typeBadge(el.myType, sp(m).type);
+    el.myName.textContent = Rules.nameOf(m); el.myName.classList.toggle('long', el.myName.textContent.length > 14); el.myLv.textContent = formTag(m); UI.typeBadge(el.myType, sp(m).type);
     el.myHp.style.width = mf * 100 + '%'; el.myHp.style.background = UI.hpColor(mf);
     el.myHpText.textContent = m.hp + ' / ' + Rules.maxHp(m) + ' HP';
   }
@@ -66,7 +66,7 @@
       if ((i === B.meIdx && !includeCurrent) || p.hp <= 0) continue;
       if (hurtOnly && p.hp >= Rules.maxHp(p)) continue;
       const f = p.hp / Rules.maxHp(p);
-      list.push({ label: sp(p).name + (p.gear ? ' +' : ''), sub: p.hp + '/' + Rules.maxHp(p), color: f > 0.5 ? '#6ee08a' : '#ffc14d', on: () => res(i) });
+      list.push({ label: Rules.nameOf(p) + (p.gear ? ' +' : ''), sub: p.hp + '/' + Rules.maxHp(p), color: f > 0.5 ? '#6ee08a' : '#ffc14d', on: () => res(i) });
     }
     if (back) list.push({ label: 'Back', back: true, wide: true, on: back });
     return list;
@@ -96,7 +96,7 @@
     return new Promise((res) => {
       const m = myMon();
       const root = () => {
-        el.log.textContent = 'What will ' + sp(m).name + ' do?';
+        el.log.textContent = 'What will ' + Rules.nameOf(m) + ' do?';
         const others = G.party.filter((p, i) => i !== B.meIdx && p.hp > 0).length;
         setActions([
           { label: 'Fight', on: () => { el.log.textContent = 'Pick a move.'; setActions(moveButtons(m, res, root), 'moves4'); } },
@@ -120,13 +120,13 @@
     B.meIdx = idx; B.st.me.atk = 0; B.st.me.def = 0; B.joined.add(G.party[idx].uid);
     refreshBoxes();
     const a = B.anim.me; a.s = 0; a.a = 1; a.x = 0; a.y = 0;
-    await UI.msg('Go, ' + sp(myMon()).name + '!', 600);
+    await UI.msg('Go, ' + Rules.nameOf(myMon()) + '!', 600);
     await animate(0.35, (k) => { a.s = ease(k); });
   }
 
   async function recall() {
     const a = B.anim.me;
-    await UI.msg('Come back, ' + sp(myMon()).name + '!', 450);
+    await UI.msg('Come back, ' + Rules.nameOf(myMon()) + '!', 450);
     await animate(0.25, (k) => { a.s = 1 - k; });
   }
 

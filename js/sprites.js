@@ -127,19 +127,21 @@
   }
 
   /* ---------- creatures ---------- */
-  /** A creature at a pixel size, painted from its body plan in bodies.js. Battle pictures are 64 pixels. */
+  /** A creature at a pixel size, painted from its body plan in bodies.js. Battle pictures are 64 pixels.
+      opt.mix: the kind merged into it, whose traits it now carries (see mix.js). */
   function creature(id, size, opt) {
     const o = opt || NONE;
     check(size >= 8 && size <= 128, 'creature size out of range');
-    let set = byCreature.get(id);
-    if (!set) { set = new Map(); byCreature.set(id, set); }
+    const who = o.mix && o.mix !== WK.Data.SPECIES_BY_ID[id].kind ? id + '+' + o.mix : id;
+    let set = byCreature.get(who);
+    if (!set) { set = new Map(); byCreature.set(who, set); }
     const k = size * 4 + (o.flip ? 2 : 0) + (o.shadow ? 1 : 0);
-    if (!set.has(k)) set.set(k, keep('m' + id + size + (o.flip ? 'f' : '') + (o.shadow ? 's' : ''), () => paintBody(id, size, o)));
+    if (!set.has(k)) set.set(k, keep('m' + who + size + (o.flip ? 'f' : '') + (o.shadow ? 's' : ''), () => paintBody(id, size, o, who !== id)));
     return set.get(k);
   }
 
-  function paintBody(id, size, o) {
-    const plan = WK.Bodies.PLANS[id] || WK.Bodies.FALLBACK;
+  function paintBody(id, size, o, mixed) {
+    const plan = mixed ? WK.Mix.plan(id, o.mix) : WK.Bodies.PLANS[id] || WK.Bodies.FALLBACK;
     check(Array.isArray(plan.parts), 'bad body plan for ' + id);
     const pic = WK.BodyPaint.paint(plan, size, { flip: !!o.flip, shadow: !!o.shadow });
     const cv = R.canvas(size, size), c = R.ctxOf(cv);

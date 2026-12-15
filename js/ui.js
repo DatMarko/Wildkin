@@ -72,13 +72,14 @@
   }
   function hpColor(f) { return f > 0.5 ? 'var(--good)' : f > 0.22 ? 'var(--warn)' : 'var(--bad)'; }
   /** A creature's pixel sprite on its own canvas, scaled up by a whole number. */
-  function pixelCanvas(id, size, scale, mode) {
+  /** A creature's picture as a scaled canvas. mode 'shadow' for one not yet seen; mix: a kind merged into it. */
+  function pixelCanvas(id, size, scale, mode, mix) {
     const c = document.createElement('canvas');
     c.width = c.height = size * scale;
     c.className = 'pix';
     const x = c.getContext('2d');
     x.imageSmoothingEnabled = false;
-    x.drawImage(WK.Sprites.creature(id, size, { shadow: mode === 'shadow' }), 0, 0, size * scale, size * scale);
+    x.drawImage(WK.Sprites.creature(id, size, { shadow: mode === 'shadow', mix: mix || null }), 0, 0, size * scale, size * scale);
     return c;
   }
   function node(tag, cls, text) {

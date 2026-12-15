@@ -95,7 +95,7 @@
   function drawSide(b, side, mon, a, dt) {
     const P = S.pos[side];
     if (!mon || a.a <= 0.01 || a.s <= 0.01) return;
-    const img = Spr.creature(mon.id, P.src, side === 'foe' ? FLIP : NOFLIP);
+    const img = Spr.creature(mon.id, P.src, mon.mix ? { flip: side === 'foe', mix: mon.mix } : side === 'foe' ? FLIP : NOFLIP);
     const w = Math.max(1, Math.round(P.s * a.s)), bob = side === 'me' ? 0 : Math.round(Math.sin(V.time * 2.5));
     b.globalAlpha = a.a * (a.flash > 0 && Math.floor(a.flash * 12) % 2 === 0 ? 0.25 : 1);
     b.drawImage(img, Math.round(P.x + a.x - w / 2), Math.round(P.y + a.y - w * 0.92 + bob), w, w);

@@ -260,6 +260,20 @@ for (let pass = 0; pass < 3; pass++) {
   }
 }
 const KINDS = SPECIES.filter((sp) => sp.kind === sp.id).map((sp) => sp.id);
+/* What one kind passes on when it is merged into a different kind: a word for the name, and the trait the
+   merged creature grows (drawn by mix.js from the donor's own colours). The legends never merge. */
+const MIXES = {
+  embit: { word: 'Ember', trait: 'plates', look: 'heat-seamed plates along its back' },
+  mossling: { word: 'Mossy', trait: 'tufts', look: 'a coat of moss and small flowers on its back' },
+  frillet: { word: 'Frilled', trait: 'fin', look: 'a soft pink frill along its spine' },
+  breezel: { word: 'Feathered', trait: 'crest', look: 'a crest of long gliding feathers' },
+  pebblit: { word: 'Pebbled', trait: 'knobs', look: 'a row of hard stony knobs' },
+  cairnox: { word: 'Horned', trait: 'spikes', look: 'iron-grey spikes down its back' },
+  thistlehog: { word: 'Thistled', trait: 'quills', look: 'purple-tipped quills' },
+  reedfin: { word: 'Sailfin', trait: 'sail', look: 'a tall reed-ribbed sail' },
+  solune: { word: 'Maned', trait: 'mane', look: 'a bright mane like a sunrise' },
+  tidewyrm: { word: 'Tidal', trait: 'fin', look: 'a dark sea fin along its spine' },
+};
 /** How many batches a set of logged species covers. */
 function kindsLogged(caught) {
   const seen = new Set();
@@ -389,7 +403,7 @@ const WORLD = {
 };
 
 return {
-  TYPES, CHART, STRONG, WEAK, effectiveness, MOVES, SPECIES, SPECIES_BY_ID, KINDS, kindsLogged, ITEMS, ABILITIES,
+  TYPES, CHART, STRONG, WEAK, effectiveness, MOVES, SPECIES, SPECIES_BY_ID, KINDS, MIXES, kindsLogged, ITEMS, ABILITIES,
   MATERIALS, MAT_TYPES, GEAR, recipeFor, pairKey,
   PHASES, PHASE_IDS, DAY_MINUTES, phaseAt, ENCOUNTERS, ENCOUNTER_RATE, HOME_MAPS, CAMPS, CAMPS_BY_ID, WORLD,
 };
