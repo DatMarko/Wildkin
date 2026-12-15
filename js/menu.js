@@ -215,7 +215,7 @@
   function render() {
     const tabs = document.querySelectorAll('.tabs .tab');
     for (let i = 0; i < tabs.length; i++) tabs[i].classList.toggle('on', tabs[i].dataset.tab === M.tab);
-    const body = el.tabbody;
+    const body = el.tabbody, keep = body.scrollTop; // redrawing must not jump the list back to the top
     body.innerHTML = '';
     if (M.tab === 'team') renderTeam(body);
     else if (M.tab === 'bag') renderBag(body);
@@ -223,6 +223,7 @@
     else if (M.tab === 'stats') renderStats(body);
     else if (M.tab === 'journal') renderJournal(body);
     else renderMore(body);
+    body.scrollTop = keep;
   }
 
   /** Open the menu, on a tab if given. atPc: opened from the lab bench, where the next run is planned. */
@@ -232,6 +233,7 @@
     WK.RunMenu.reset();
     WK.Play.clearHeld();
     WK.Sound.play('blip');
+    el.tabbody.scrollTop = 0;
     render();
     UI.overlay(el.menu, true);
   }
@@ -242,7 +244,7 @@
   const tabs = document.querySelectorAll('.tabs .tab');
   for (let i = 0; i < tabs.length; i++) {
     const b = tabs[i];
-    b.addEventListener('click', () => { M.tab = b.dataset.tab; WK.Sound.play('blip'); render(); UI.selectFirst(el.menu); });
+    b.addEventListener('click', () => { M.tab = b.dataset.tab; WK.Sound.play('blip'); el.tabbody.scrollTop = 0; render(); UI.selectFirst(el.menu); });
   }
 
   WK.Menu = { open, close, isOpen, render };

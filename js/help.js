@@ -48,9 +48,10 @@
       'Gear makes one creature tougher, faster or harder hitting, heals it after each win, or teaches it an extra move. Put gear on in the Team tab. One piece per creature.',
     ]],
     ['Merging', [
-      'On a run, open the Team tab and pick Merge to put two creatures together. The other one is gone for good, and the one that stays is fully healed.',
+      'On a run, open the Team tab and tap Merge on the creature you want to keep. Pick the one that joins it, then tap Yes, merge in the box that appears. The other one is gone for good, and the one that stays is fully healed.',
+      'You need at least two creatures on the run team. Catch one and the Merge button shows up.',
       'Two of the same kind: the one that stays grows into its next form, with new moves and much more strength. This is how creatures grow up.',
-      'Two different kinds: the one that stays learns the other one\'s strongest move of its own type.',
+      'Two different kinds: no change of form. The one that stays only learns the other one\'s strongest move of its own type. Catch a second of the same kind to grow one.',
       'The legends never merge, and a creature at its last form cannot grow any more.',
     ]],
     ['Duels', [

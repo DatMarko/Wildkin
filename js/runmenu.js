@@ -69,39 +69,59 @@
     if (m.gear) body.appendChild(btn('Take off ' + D.GEAR[m.gear].name, () => { Runs.equip(s, m.uid, null); changed(); }));
   }
 
-  /** What merging donor into m does, in words. */
+  /** What merging donor into m does, in words: the result if it can, or why it cannot. */
   function mergeText(m, donor) {
     const r = Rules.mergeResult(m, donor), a = Rules.species(m.id).name, b = Rules.species(donor.id).name;
-    if (r.kind === 'grow') return b + ' joins ' + a + ': it grows into ' + (G().seen.has(r.into) ? Rules.species(r.into).name : 'its next form') + '.';
-    if (r.kind === 'graft') return b + ' joins ' + a + ': it learns ' + D.MOVES[r.move].name + '.';
-    return { legend: 'The legends do not merge.', 'last form': a + ' is already at its last form.', 'nothing new': b + ' has nothing new to teach ' + a + '.' }[r.why];
+    if (r.kind === 'grow') return a + ' grows into ' + (G().seen.has(r.into) ? Rules.species(r.into).name : 'its next form') + '.';
+    if (r.kind === 'graft') return a + ' learns ' + D.MOVES[r.move].name + '. It does not change form.';
+    return { legend: 'Can\'t merge: legends do not merge.', 'last form': 'Can\'t merge: ' + a + ' is already at its last form.',
+      'nothing new': 'Can\'t merge: ' + a + ' already knows ' + b + '\'s best move.' }[r.why];
   }
 
   async function doMerge(s, m, donor) {
     const r = Runs.mergeTeam(s, m.uid, donor.uid);
+    R.pick = null;
     WK.Menu.close(true);
     await WK.Evolve.show(r.from, m.id, r.kind === 'grow'
       ? [Rules.species(r.from).name + ' grew into ' + Rules.species(m.id).name + '!', Rules.species(m.id).blurb]
-      : [Rules.species(m.id).name + ' learned ' + D.MOVES[r.move].name + ' from ' + Rules.species(r.donor).name + '.']);
+      : [Rules.species(m.id).name + ' learned ' + D.MOVES[r.move].name + ' from ' + Rules.species(r.donor).name + '.',
+        Rules.species(r.donor).name + ' is part of it now.']);
     s.seen.add(m.id); s.caught.add(m.id);
     WK.Game.save(true);
-    R.pick = null;
     WK.Menu.open('team');
   }
 
+  /** The yes/no box once a partner for the merge is picked. Separate buttons, so a quick double tap cannot merge by accident. */
+  function mergeConfirm(body, s, m, d) {
+    const box = node('div', 'confirm');
+    const who = d.id === m.id ? 'the other ' + Rules.species(d.id).name + ' into this one' : Rules.species(d.id).name + ' into ' + Rules.species(m.id).name;
+    box.appendChild(node('p', 'statnote', 'Merge ' + who + '? ' +
+      mergeText(m, d) + ' ' + Rules.species(d.id).name + ' leaves the team for good.' + (d.gear ? ' Its gear goes back in the pack.' : '')));
+    const row = node('div', 'confirmrow');
+    const yes = btn('Yes, merge', () => { doMerge(s, m, d); }, 'primary');
+    yes.dataset.first = '1';
+    row.appendChild(yes);
+    row.appendChild(btn('Cancel', () => { R.pick.donor = null; redraw(); }));
+    box.appendChild(row);
+    body.appendChild(box);
+    return box;
+  }
+
   function mergeChoices(body, s, m) {
-    note(body, 'Merging is for good: the other creature becomes part of this one, and this one is fully healed. Its gear goes back in the pack.');
+    const name = Rules.species(m.id).name;
+    sect(body, 'Merge into ' + name + ': pick the one that joins it');
+    note(body, 'Same kind: ' + name + ' grows into its next form. A different kind: ' + name + ' only learns that creature\'s best move and keeps its form. Either way the other one is used up.');
     const others = s.party.filter((p) => p.uid !== m.uid);
+    let focus = null;
     for (let i = 0; i < others.length; i++) {
-      const d = others[i], r = Rules.mergeResult(m, d);
-      const sure = R.pick.donor === d.uid;
-      const b = btn((sure ? 'Tap again to merge. ' : '') + mergeText(m, d), () => {
-        if (!sure) { R.pick.donor = d.uid; redraw(); return; }
-        doMerge(s, m, d);
-      }, sure ? 'primary' : '');
+      const d = others[i], r = Rules.mergeResult(m, d), picked = R.pick.donor === d.uid;
+      const b = btn(Rules.species(d.id).name + ': ' + mergeText(m, d), () => { R.pick.donor = d.uid; redraw(); }, picked ? 'on' : '');
       if (r.kind === 'no') b.disabled = true;
       body.appendChild(b);
+      if (picked) focus = mergeConfirm(body, s, m, d);
     }
+    if (!focus) focus = body.lastChild;
+    requestAnimationFrame(() => { if (focus && focus.scrollIntoView) focus.scrollIntoView({ block: 'nearest' }); });
   }
 
   function runTeam(body, s) {
@@ -112,7 +132,8 @@
       if (!R.pick || R.pick.uid !== m.uid) continue;
       if (R.pick.kind === 'gear') gearChoices(body, s, m); else mergeChoices(body, s, m);
     }
-    note(body, 'This team only lasts for this run. Two of the same kind merge into its next form. Two different kinds pass on a move.');
+    if (s.party.length < 2) note(body, 'Catch another creature on this run and a Merge button shows up here.');
+    note(body, 'This team only lasts for this run. Merge two of the same kind and one grows into its next form. Merge two different kinds and one only learns a move.');
   }
 
   /* ---------- between runs: the lab bench ---------- */
