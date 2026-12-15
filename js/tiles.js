@@ -82,13 +82,17 @@
     }
   }
   function tallGrass(c, x, y) { blades(c, x, y, C.tall, C.tallD, C.tallL); }
+  /** Reeds: clumps of tall stems on damp ground, some with brown seed heads, bending a little. */
   function reeds(c, x, y, r) {
-    box(c, x, y, T, T, C.reed);
-    for (let i = 0; i < 6; i++) {
-      const lx = x + 1 + i * 2 + Math.floor(r() * 2), top = y + 1 + Math.floor(r() * 5);
-      box(c, lx, top, 1, y + 15 - top, C.reedD);
-      box(c, lx, top, 1, 2, C.reedT);
+    box(c, x, y, T, T, C.grass);
+    disc(c, x + 8, y + 12, 8, C.grassD, 4);
+    for (let i = 0; i < 7; i++) {
+      const lx = x + 1 + i * 2 + Math.floor(r() * 2), top = y + Math.floor(r() * 6), lean = r() < 0.4 ? 1 : 0;
+      box(c, lx, top + 3, 1, y + 15 - top - 3, i % 2 ? C.reedD : C.reed);
+      box(c, lx + lean, top, 1, 3, i % 2 ? C.reed : C.tallL);
+      if (i % 3 === 0) { box(c, lx, top + 1, 2, 3, '#8a5a30'); dot(c, lx, top + 1, '#b07a44'); }
     }
+    box(c, x, y + 15, T, 1, C.reedD);
   }
   /** Shaded woodland floor: leaf litter, moss tufts, now and then a twig or a toadstool. */
   function groveFloor(c, x, y, r) {
