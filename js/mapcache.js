@@ -23,11 +23,11 @@
     const table = {
       '.': (c, x, y, n, r) => P.grass(c, x, y, r), f: (c, x, y, n, r) => P.flowers(c, x, y, r), ',': (c, x, y) => P.tallGrass(c, x, y),
       ';': (c, x, y, n, r) => P.reeds(c, x, y, r), g: (c, x, y, n, r) => P.groveFloor(c, x, y, r), '"': (c, x, y, n, r) => P.ferns(c, x, y, r),
-      h: (c, x, y, n, r) => P.hillGrass(c, x, y, r), ':': (c, x, y, n, r) => P.path(c, x, y, r), '=': (c, x, y) => P.pave(c, x, y),
-      '%': (c, x, y, n, r) => P.gravel(c, x, y, r), '&': (c, x, y, n, r) => P.rubble(c, x, y, r), _: (c, x, y, n, r) => P.sand(c, x, y, r),
+      h: (c, x, y, n, r) => P.hillGrass(c, x, y, r), ':': (c, x, y, n, r) => { P.path(c, x, y, r); P.pathEdges(c, x, y, n, r); }, '=': (c, x, y, n) => P.pave(c, x, y, n),
+      '%': (c, x, y, n, r) => P.gravel(c, x, y, r), '&': (c, x, y, n, r) => P.rubble(c, x, y, r), _: (c, x, y, n, r) => { P.sand(c, x, y, r); P.pathEdges(c, x, y, n, r, P.C.sandD); },
       r: (c, x, y, n, r) => P.caveFloor(c, x, y, r), '~': (c, x, y, n) => P.water(c, x, y, n, 0), s: (c, x, y, n, r) => P.shallows(c, x, y, n, 0, r),
       b: (c, x, y) => P.boards(c, x, y), x: (c, x, y, n) => P.gap(c, x, y, n, 0), C: (c, x, y, n, r) => P.cliff(c, x, y, n, r),
-      '^': (c, x, y) => P.steps(c, x, y), E: (c, x, y, n) => P.hedge(c, x, y, n), F: (c, x, y, n, r) => P.fence(c, x, y, n, r),
+      '^': (c, x, y) => P.steps(c, x, y), E: (c, x, y, n, r) => { base(c, x, y, r); P.hedge(c, x, y, n); }, F: (c, x, y, n, r) => P.fence(c, x, y, n, r),
       G: (c, x, y, n) => M.greenhouse(c, x, y, n), '#': (c, x, y, n) => M.wall(c, x, y, n, m.id), '+': (c, x, y) => M.labFloor(c, x, y),
       '-': (c, x, y) => M.woodFloor(c, x, y), '*': (c, x, y) => M.rug(c, x, y),
     };
@@ -68,11 +68,21 @@
 
   function paintTile(g, m, at, x, y, pic) {
     const ch = at(x, y), n = (dx, dy) => at(x + dx, y + dy), r = P.rnd(x, y, m.id.length);
-    if (ch === 'H' || TALL.includes(ch)) { baseFor(m)(g, x * T, y * T, r); return; }
+    if (ch === 'H' || TALL.includes(ch)) { groundUnder(m, at, x, y, baseFor(m))(g, x * T, y * T, r); return; }
     const p = painterFor(ch, m);
-    if (p.under) p.under(g, x * T, y * T, r);
+    if (p.under) groundUnder(m, at, x, y, p.under)(g, x * T, y * T, r);
     p.paint(g, x * T, y * T, n, r);
     if (ch === '~' || ch === 's') pic.water.push(x, y, ch === 's' ? 1 : 0);
+  }
+
+  /** A sign or lamp standing on paving or a path gets that ground under it, not grass. */
+  function groundUnder(m, at, x, y, base) {
+    let pave = 0, path = 0;
+    const around = [at(x - 1, y), at(x + 1, y), at(x, y - 1), at(x, y + 1)];
+    for (let i = 0; i < 4; i++) { if (around[i] === '=') pave += 1; if (around[i] === ':') path += 1; }
+    if (pave >= 2) return (c, px, py) => P.pave(c, px, py, null);
+    if (path >= 2) return (c, px, py, r) => P.path(c, px, py, r);
+    return base;
   }
 
   /** The second water frame: a copy of the ground with every water tile painted again, its ripples moved on. */
@@ -93,12 +103,22 @@
     const draw = { T: M.tree, L: M.lamp, Z: M.bigOak, V: M.wheel }[ch];
     if (ch === 'Z' && (m.rows[y][x - 1] === 'Z' || (y > 0 && m.rows[y - 1][x] === 'Z'))) return;
     if (ch === 'V' && y > 0 && m.rows[y - 1][x] === 'V') return;
+    if (ch === 'T') { P.shadow(g, px + 9, py + 15, 7, 2); forestFill(g, m, x, y); }
+    if (ch === 'Z') P.shadow(g, px + 18, py + 31, 15, 3);
+    if (ch === 'L') P.shadow(g, px + 9, py + 15, 4, 1);
     draw(g, px, py);
-    const rise = ch === 'Z' ? 12 : ch === 'L' ? 10 : ch === 'T' ? 6 : 0;
+    const rise = ch === 'Z' ? 17 : ch === 'L' ? 10 : ch === 'T' ? 9 : 0;
     if (rise > 0) {
       o.save(); o.beginPath(); o.rect(px - 2, py - rise, ch === 'Z' ? 36 : 20, rise); o.clip(); draw(o, px, py); o.restore();
     }
     if (ch === 'L') pic.lamps.push(px + 8, py - 6, 3);
+  }
+
+  /** In a wood, the gaps between neighbouring canopies are filled with shade, so it reads as one mass of trees. */
+  function forestFill(g, m, x, y) {
+    const row = m.rows[y], below = m.rows[y + 1], px = x * T, py = y * T;
+    if (row[x + 1] === 'T') { P.box(g, px + 10, py - 3, 12, 12, P.C.leafO); P.box(g, px + 10, py - 1, 12, 9, P.C.leafD); }
+    if (below && below[x] === 'T') { P.box(g, px + 1, py + 6, 14, 12, P.C.leafO); P.box(g, px + 3, py + 6, 10, 12, P.C.leafD); }
   }
 
   /** The picture for a map, painted if needed. key changes when Ren changes the map. */

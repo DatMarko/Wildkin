@@ -83,20 +83,36 @@
 
   /* ---------- trees, lamps and other tall things ----------
      Each returns pixels that rise into the tile above, which go to the overlay too. */
-  function tree(c, x, y) {
-    box(c, x + 6, y + 11, 4, 5, C.trunk); box(c, x + 6, y + 11, 1, 5, C.trunkD);
-    box(c, x + 1, y - 5, 14, 17, C.leafO); box(c, x, y - 3, 16, 13, C.leafO); box(c, x + 3, y - 6, 10, 1, C.leafO);
-    box(c, x + 2, y - 4, 12, 15, C.leafD); box(c, x + 1, y - 2, 14, 11, C.leafD);
-    box(c, x + 3, y - 4, 9, 11, C.leaf); box(c, x + 2, y - 2, 11, 8, C.leaf);
-    box(c, x + 4, y - 3, 4, 3, C.leafL); box(c, x + 9, y + 1, 3, 2, C.leafL); dot(c, x + 3, y + 3, C.leafL);
+  /** A canopy from overlapping round clumps: dark outline, mid green, lit clumps at the top left. */
+  function canopy(c, x, y, k) {
+    const clumps = [[8, 2, 7], [4.5, 4, 4.5], [11.5, 4, 4.5], [8, -1.5, 5], [5, 0, 4], [11, 0, 4]];
+    for (let i = 0; i < clumps.length; i++) P.disc(c, x + clumps[i][0] * k, y + clumps[i][1] * k, clumps[i][2] * k + 1, C.leafO);
+    for (let i = 0; i < clumps.length; i++) P.disc(c, x + clumps[i][0] * k, y + clumps[i][1] * k, clumps[i][2] * k, C.leafD);
+    for (let i = 0; i < clumps.length; i++) P.disc(c, x + (clumps[i][0] - 0.8) * k, y + (clumps[i][1] - 1) * k, (clumps[i][2] - 1.4) * k, C.leaf);
+    const lit = [[6, -2.5, 2.2], [3.5, 2, 1.6], [10, 0, 1.8], [7, 3, 1.4]];
+    for (let i = 0; i < lit.length; i++) P.disc(c, x + lit[i][0] * k, y + lit[i][1] * k, lit[i][2] * k, C.leafL);
+    const dark = [[11, 6], [5, 7], [9, 8], [13, 3], [3, 5]];
+    for (let i = 0; i < dark.length; i++) { box(c, x + dark[i][0] * k, y + dark[i][1] * k, 2 * k, k, C.leafO); dot(c, x + dark[i][0] * k + 1, y + dark[i][1] * k - 1, C.leafD); }
   }
-  function bigOak(c, x, y) {
-    box(c, x + 12, y + 18, 8, 14, C.trunk); box(c, x + 12, y + 18, 2, 14, C.trunkD); box(c, x + 8, y + 29, 16, 3, C.trunkD);
-    box(c, x - 1, y - 10, 34, 30, C.leafO); box(c, x + 1, y - 12, 30, 2, C.leafO);
-    box(c, x + 1, y - 9, 30, 27, C.leafD); box(c, x + 3, y - 10, 26, 2, C.leafD);
-    box(c, x + 3, y - 8, 24, 20, C.leaf); box(c, x + 6, y - 9, 18, 2, C.leaf);
-    box(c, x + 6, y - 6, 7, 4, C.leafL); box(c, x + 18, y - 2, 6, 3, C.leafL); box(c, x + 9, y + 6, 5, 3, C.leafL);
+  /* Trees are painted once into small pictures and then stamped, which keeps a wooded map quick to draw. */
+  const sprites = {};
+  function stamp(key, w, h, ox, oy, paint) {
+    if (!sprites[key]) { const cv = WK.Render.canvas(w, h); paint(WK.Render.ctxOf(cv), ox, oy); sprites[key] = cv; }
+    return sprites[key];
   }
+  function treeAt(c, x, y) {
+    box(c, x + 6, y + 10, 4, 6, C.trunk); box(c, x + 6, y + 10, 1, 6, C.trunkD); box(c, x + 9, y + 10, 1, 6, C.trunkD);
+    box(c, x + 5, y + 15, 6, 1, C.trunkD);
+    canopy(c, x, y - 1, 1);
+  }
+  function oakAt(c, x, y) {
+    box(c, x + 12, y + 16, 8, 16, C.trunk); box(c, x + 12, y + 16, 2, 16, C.trunkD); box(c, x + 18, y + 16, 2, 16, C.trunkD);
+    box(c, x + 8, y + 29, 16, 3, C.trunkD); box(c, x + 6, y + 30, 4, 2, C.trunkD); box(c, x + 22, y + 30, 4, 2, C.trunkD);
+    box(c, x + 15, y + 20, 1, 6, C.trunkD);
+    canopy(c, x, y - 2, 2);
+  }
+  function tree(c, x, y) { c.drawImage(stamp('tree', 24, 28, 4, 12, treeAt), x - 4, y - 12); }
+  function bigOak(c, x, y) { c.drawImage(stamp('oak', 44, 60, 6, 26, oakAt), x - 6, y - 26); }
   function lamp(c, x, y) {
     box(c, x + 7, y - 4, 2, 19, C.post); box(c, x + 5, y + 14, 6, 2, C.post);
     box(c, x + 4, y - 9, 8, 6, C.ink); box(c, x + 5, y - 8, 6, 4, C.lamp); box(c, x + 6, y - 10, 4, 1, C.ink);
@@ -113,44 +129,87 @@
   /* ---------- buildings ---------- */
   const STYLE = {
     hall: { roof: '#6a7088', roofD: '#4a5068', wall: '#c8c0b0', wallD: '#a8a090' },
-    brick: { roof: '#5a6078', roofD: '#3a4058', wall: '#b85a48', wallD: '#8a3a2c' },
+    brick: { roof: '#5a6078', roofD: '#3a4058', wall: '#b85a48', wallD: '#8a3a2c', tex: 'brick' },
     dorm: { roof: '#3a9890', roofD: '#2a7068', wall: '#f0e4c8', wallD: '#c8b898' },
-    bakery: { roof: '#d86040', roofD: '#a84028', wall: '#f8e8c8', wallD: '#d0b890', awning: ['#e84848', '#f8f8f8'] },
+    bakery: { roof: '#d86040', roofD: '#a84028', wall: '#f8e8c8', wallD: '#d0b890', awning: ['#e84848', '#f8f8f8'], chimney: true },
     shop: { roof: '#4878d0', roofD: '#3058a8', wall: '#f0f0f0', wallD: '#c8c8d0', awning: ['#4878d0', '#f8f8f8'] },
     library: { roof: '#5a9a58', roofD: '#3a7038', wall: '#d8c8a8', wallD: '#b0a080' },
-    house: { roof: '#c84848', roofD: '#983030', wall: '#f0e0c0', wallD: '#c8b490' },
-    house2: { roof: '#9a6a3a', roofD: '#704a24', wall: '#f8f8f0', wallD: '#d0d0c8' },
-    cabin: { roof: '#4a7a4a', roofD: '#30583a', wall: '#a87040', wallD: '#7a4e28' },
-    mill: { roof: '#8a5a3a', roofD: '#603c24', wall: '#d8c8a0', wallD: '#b0a078' },
+    house: { roof: '#c84848', roofD: '#983030', wall: '#f0e0c0', wallD: '#c8b490', chimney: true },
+    house2: { roof: '#9a6a3a', roofD: '#704a24', wall: '#f8f8f0', wallD: '#d0d0c8', chimney: true },
+    cabin: { roof: '#4a7a4a', roofD: '#30583a', wall: '#a87040', wallD: '#7a4e28', tex: 'boards', chimney: true },
+    mill: { roof: '#8a5a3a', roofD: '#603c24', wall: '#d8c8a0', wallD: '#b0a078', tex: 'brick' },
     office: { roof: '#d88838', roofD: '#a86020', wall: '#b8bcc4', wallD: '#90949c' },
-    boathouse: { roof: '#3a6898', roofD: '#284a70', wall: '#c89060', wallD: '#986838' },
+    boathouse: { roof: '#3a6898', roofD: '#284a70', wall: '#c89060', wallD: '#986838', tex: 'boards' },
   };
 
+  /** A colour moved part of the way to white. */
+  function lighten(hex, f) {
+    const v = parseInt(hex.slice(1), 16), ch = [(v >> 16) & 255, (v >> 8) & 255, v & 255].map((q) => Math.round(q + (255 - q) * f));
+    return '#' + ch.map((q) => q.toString(16).padStart(2, '0')).join('');
+  }
+  Object.keys(STYLE).forEach((k) => { STYLE[k].roofL = lighten(STYLE[k].roof, 0.22); });
+
+  /** Rows of overlapping tiles, staggered, each lit along its top; a ridge cap and a deep eave. */
   function roof(c, x, y, w, h, s) {
-    box(c, x - 1, y - 2, w + 2, h + 2, C.ink);
-    box(c, x, y - 1, w, h, s.roof);
-    for (let j = y + 2; j < y + h - 1; j += 4) box(c, x, j, w, 1, s.roofD);
-    box(c, x, y - 1, w, 2, s.roofD); box(c, x, y + h - 2, w, 2, s.roofD);
+    box(c, x - 2, y - 2, w + 4, h + 2, C.ink);
+    box(c, x - 1, y - 1, w + 2, h, s.roof);
+    let row = 0;
+    for (let j = y + 3; j < y + h - 3 && row < 64; j += 4, row++) {
+      box(c, x - 1, j, w + 2, 1, s.roofD);
+      box(c, x - 1, j + 1, w + 2, 1, s.roofL || s.roof);
+      for (let i = (row % 2) * 4; i < w; i += 8) box(c, x + i, j - 3, 1, 3, s.roofD);
+    }
+    box(c, x - 1, y - 1, w + 2, 3, s.roofD); box(c, x - 1, y - 1, w + 2, 1, s.roofL || s.roof);
+    box(c, x - 1, y + h - 3, w + 2, 2, s.roofD); box(c, x - 2, y + h - 1, w + 4, 1, C.ink);
+    box(c, x + w - 4, y + 2, 3, h - 5, 'rgba(0, 0, 0, 0.12)');
+    if (s.chimney) {
+      const cx = x + w - 22;
+      box(c, cx - 1, y - 9, 10, 12, C.ink); box(c, cx, y - 8, 8, 11, '#a85a48'); box(c, cx, y - 8, 8, 2, '#c87a62');
+      box(c, cx, y - 3, 8, 1, '#7a3a2c'); box(c, cx + 4, y - 6, 1, 3, '#7a3a2c');
+    }
+  }
+  /** Wall texture for a style: brick courses, wooden boards, or plain plaster. */
+  function wallTexture(c, x, top, w, s) {
+    if (s.tex === 'brick') {
+      for (let j = 0; j < 7; j++) {
+        box(c, x, top + 2 + j * 4, w, 1, s.wallD);
+        for (let i = (j % 2) * 4; i < w; i += 8) box(c, x + i, top + 3 + j * 4, 1, 3, s.wallD);
+      }
+    } else if (s.tex === 'boards') {
+      for (let j = 0; j < 8; j++) box(c, x, top + 3 + j * 4, w, 1, s.wallD);
+    } else {
+      for (let i = 0; i < w; i += 16) box(c, x + i, top + 4, 1, 2 * T - 8, 'rgba(0, 0, 0, 0.05)');
+    }
   }
   function walls(c, b, s, doorX, lamps, windows) {
     const x = b.x * T, top = (b.y + b.h - 2) * T, w = b.w * T;
     box(c, x - 1, top, w + 2, 2 * T, C.ink);
-    box(c, x, top, w, 2 * T, s.wall); box(c, x, top + 2 * T - 3, w, 3, s.wallD);
-    if (s.awning) for (let i = 0; i < b.w * 2; i++) box(c, x + i * 8, top, 8, 4, s.awning[i % 2]);
+    box(c, x, top, w, 2 * T, s.wall);
+    wallTexture(c, x, top, w, s);
+    box(c, x, top, w, 3, 'rgba(0, 0, 0, 0.22)');
+    box(c, x, top + 2 * T - 3, w, 3, s.wallD); box(c, x, top + 2 * T - 1, w, 1, 'rgba(0, 0, 0, 0.25)');
+    if (s.awning) for (let i = 0; i < b.w * 2; i++) { box(c, x + i * 8, top, 8, 5, s.awning[i % 2]); box(c, x + i * 8, top + 5, 8, 1, 'rgba(0, 0, 0, 0.25)'); }
     for (let tx = b.x; tx < b.x + b.w; tx++) {
       if (tx === doorX || (tx - b.x) % 2 === 0) continue;
-      box(c, tx * T + 3, top + 5, 10, 8, C.ink); box(c, tx * T + 4, top + 6, 8, 6, '#88b8e0'); box(c, tx * T + 4, top + 9, 8, 1, C.ink);
-      windows.push(tx * T + 4, top + 6);
+      const wx = tx * T + 3, wy = top + 6;
+      box(c, wx - 1, wy - 1, 12, 10, C.ink); box(c, wx, wy, 10, 8, '#f0f0e8');
+      box(c, wx + 1, wy + 1, 8, 6, '#6a9ad0'); box(c, wx + 1, wy + 1, 8, 2, '#a8d0f0'); dot(c, wx + 2, wy + 3, '#d8f0ff');
+      box(c, wx + 5, wy + 1, 1, 6, '#f0f0e8'); box(c, wx + 1, wy + 4, 8, 1, '#f0f0e8');
+      box(c, wx - 2, wy + 8, 14, 2, C.ink); box(c, wx - 1, wy + 8, 12, 1, '#d8d0c0');
+      windows.push(wx + 1, wy + 1);
     }
     if (doorX >= 0) {
       const dx = doorX * T, dy = (b.y + b.h - 1) * T;
-      box(c, dx + 2, dy, 12, T, C.ink); box(c, dx + 3, dy + 1, 10, 15, '#6a3c20'); dot(c, dx + 11, dy + 8, '#f8d048');
+      box(c, dx + 1, dy - 1, 14, T + 1, C.ink); box(c, dx + 2, dy, 12, T, '#d8d0c0');
+      box(c, dx + 3, dy + 1, 10, 15, '#7a4626'); box(c, dx + 4, dy + 2, 3, 5, '#5a3018'); box(c, dx + 9, dy + 2, 3, 5, '#5a3018');
+      box(c, dx + 4, dy + 9, 3, 5, '#5a3018'); box(c, dx + 9, dy + 9, 3, 5, '#5a3018'); dot(c, dx + 11, dy + 8, '#f8d048');
       lamps.push(doorX * T + 8, dy - 2, 1);
     }
   }
   function building(c, m, b, lamps, windows) {
     const s = STYLE[b.style] || STYLE.house;
     const d = m.doors.find((o) => o.x >= b.x && o.x < b.x + b.w && o.y === b.y + b.h - 1);
+    box(c, (b.x + b.w) * T + 1, b.y * T + 4, 5, b.h * T - 4, C.shadow || 'rgba(20, 50, 30, 0.26)');
     roof(c, b.x * T, b.y * T, b.w * T, (b.h - 2) * T, s);
     walls(c, b, s, d ? d.x : -1, lamps, windows);
   }
