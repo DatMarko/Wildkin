@@ -29,7 +29,7 @@
       b: (c, x, y) => P.boards(c, x, y), x: (c, x, y, n) => P.gap(c, x, y, n, 0), C: (c, x, y, n, r) => P.cliff(c, x, y, n, r, base),
       '^': (c, x, y) => P.steps(c, x, y), E: (c, x, y, n, r) => { base(c, x, y, r); P.hedge(c, x, y, n); }, F: (c, x, y, n, r) => P.fence(c, x, y, n, r),
       G: (c, x, y, n) => M.greenhouse(c, x, y, n), '#': (c, x, y, n) => M.wall(c, x, y, n, m.id), '+': (c, x, y) => M.labFloor(c, x, y),
-      '-': (c, x, y) => M.woodFloor(c, x, y), '*': (c, x, y) => M.rug(c, x, y),
+      '-': (c, x, y) => M.woodFloor(c, x, y), '*': (c, x, y, n) => M.rug(c, x, y, n),
     };
     if (table[ch]) return { under: null, paint: table[ch] };
     return { under: base, paint: thingPainter(ch, m) };

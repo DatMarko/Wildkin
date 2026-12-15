@@ -17,20 +17,45 @@
     const wp = WALLPAPER[room] || WALLPAPER.lab;
     if (n(0, 1) === '#' || n(0, 1) === 'T') { box(c, x, y, T, T, '#403838'); return; }
     box(c, x, y, T, T, wp[0]);
-    for (let i = 0; i < 4; i++) box(c, x + i * 4 + 1, y, 1, 12, wp[1]);
+    for (let i = 0; i < 4; i++) box(c, x + i * 4 + 1, y + 2, 1, 9, wp[1]);
+    box(c, x, y, T, 2, wp[1]); box(c, x, y + 11, T, 1, C.woodL);
     box(c, x, y + 12, T, 3, C.woodD); box(c, x, y + 15, T, 1, C.ink);
+    const tx = x >> 4, ty = (y >> 4) + String(room).length, side = n(-1, 0) === '#' && n(1, 0) === '#';
+    if (side && (tx * 5 + ty * 3) % 7 === 0) {
+      box(c, x + 3, y + 2, 10, 8, C.woodD); box(c, x + 4, y + 3, 8, 6, '#a8d8f0');
+      box(c, x + 4, y + 3, 8, 2, '#d0ecf8'); box(c, x + 7, y + 3, 2, 6, C.woodD); dot(c, x + 5, y + 4, C.white);
+    } else if (side && (tx * 3 + ty * 5) % 11 === 0) {
+      box(c, x + 4, y + 3, 8, 7, C.ink); box(c, x + 5, y + 4, 6, 5, '#e8d8a8');
+      box(c, x + 5, y + 6, 6, 3, '#78a860'); dot(c, x + 9, y + 5, '#f8c048');
+    }
   }
   function labFloor(c, x, y) {
     box(c, x, y, T, T, '#e4e6ee'); box(c, x, y, 8, 8, '#d0d4e0'); box(c, x + 8, y + 8, 8, 8, '#d0d4e0');
   }
+  /** Floorboards: rows of planks with staggered ends, each a shade apart, with a grain mark here and there. */
   function woodFloor(c, x, y) {
     box(c, x, y, T, T, '#c89860');
-    for (let i = 0; i < 4; i++) box(c, x, y + i * 4 + 3, T, 1, '#a87840');
-    dot(c, x + ((y >> 2) % 3) * 5 + 2, y + 1, '#a87840');
+    const tx = x >> 4, ty = y >> 4, tones = ['#c89860', '#c09058', '#cca068'];
+    for (let i = 0; i < 4; i++) {
+      const sy = y + i * 4, cut = (tx * 7 + ty * 3 + i * 5) % 12 + 2;
+      box(c, x, sy, cut, 3, tones[(tx + i) % 3]); box(c, x + cut + 1, sy, T - cut - 1, 3, tones[(tx + i + 1) % 3]);
+      box(c, x + cut, sy, 1, 3, '#a87840'); box(c, x, sy + 3, T, 1, '#a87840');
+      if ((tx + ty + i) % 4 === 0) box(c, x + (cut + 4) % 13, sy + 1, 2, 1, '#b48450');
+    }
   }
-  function rug(c, x, y) { box(c, x, y, T, T, '#c04848'); box(c, x + 2, y + 2, 12, 12, '#d86060'); box(c, x + 2, y + 7, 12, 1, '#e8c070'); }
+  /** A rug that joins up with its neighbours: a dark border and a gold line only on its outer edges, a pattern inside. */
+  function rug(c, x, y, n) {
+    box(c, x, y, T, T, '#d05858');
+    const up = n(0, -1) !== '*', dn = n(0, 1) !== '*', lf = n(-1, 0) !== '*', rt = n(1, 0) !== '*';
+    if (up) { box(c, x, y, T, 2, '#902c34'); box(c, x, y + 3, T, 1, '#e8c070'); }
+    if (dn) { box(c, x, y + 14, T, 2, '#902c34'); box(c, x, y + 12, T, 1, '#e8c070'); }
+    if (lf) { box(c, x, y, 2, T, '#902c34'); box(c, x + 3, y + (up ? 3 : 0), 1, T - (up ? 3 : 0) - (dn ? 3 : 0), '#e8c070'); }
+    if (rt) { box(c, x + 14, y, 2, T, '#902c34'); box(c, x + 12, y + (up ? 3 : 0), 1, T - (up ? 3 : 0) - (dn ? 3 : 0), '#e8c070'); }
+    box(c, x + 7, y + 5, 2, 6, '#b03c44'); box(c, x + 5, y + 7, 6, 2, '#b03c44'); box(c, x + 7, y + 7, 2, 2, '#e8c070');
+  }
   function labBench(c, x, y, n) {
-    box(c, x, y + 3, T, 12, '#8890a0'); box(c, x, y + 2, T, 5, '#c8d0d8'); box(c, x, y + 14, T, 2, C.ink);
+    box(c, x, y + 3, T, 12, '#8890a0'); box(c, x, y + 2, T, 5, '#c8d0d8'); box(c, x, y + 2, T, 1, '#e8eef4'); box(c, x, y + 14, T, 2, C.ink);
+    box(c, x, y + 7, T, 1, '#606878'); box(c, x + 7, y + 8, 1, 6, '#6a7282'); box(c, x + 5, y + 10, 1, 2, '#d0d8e0'); box(c, x + 9, y + 10, 1, 2, '#d0d8e0');
     if (n(-1, 0) !== 'a') box(c, x, y + 2, 1, 13, C.ink);
     if (n(1, 0) !== 'a') box(c, x + 15, y + 2, 1, 13, C.ink);
     if ((x >> 4) % 2 === 0) { box(c, x + 5, y - 2, 3, 5, '#a0e0f0'); box(c, x + 5, y - 3, 3, 1, C.white); }
@@ -59,11 +84,17 @@
     box(c, x + 3, y + 3, 10, 7, C.leafD); box(c, x + 4, y + 2, 8, 6, C.leaf); dot(c, x + 6, y + 4, C.leafL); dot(c, x + 9, y + 5, C.leafL);
   }
   function bed(c, x, y, n) {
-    box(c, x + 1, y, 14, T, C.woodD);
-    if (n(0, -1) !== 'q') { box(c, x + 2, y + 1, 12, 5, C.white); box(c, x + 2, y + 7, 12, 9, '#5878c8'); return; }
-    box(c, x + 2, y, 12, 14, '#5878c8'); box(c, x + 2, y + 13, 12, 1, '#3858a8');
+    box(c, x + 1, y, 14, T, C.woodD); box(c, x, y, 1, T, C.ink); box(c, x + 15, y, 1, T, C.ink);
+    if (n(0, -1) !== 'q') {
+      box(c, x, y, T, 1, C.ink); box(c, x + 3, y + 2, 10, 4, C.white); box(c, x + 3, y + 5, 10, 1, '#c8c8d8');
+      box(c, x + 2, y + 7, 12, 9, '#5878c8'); box(c, x + 2, y + 7, 12, 2, '#d8e0f0'); box(c, x + 2, y + 9, 12, 1, '#3858a8');
+      return;
+    }
+    box(c, x + 2, y, 12, 14, '#5878c8'); box(c, x + 13, y, 1, 14, '#3858a8'); box(c, x + 2, y + 13, 12, 1, '#3858a8'); box(c, x + 1, y + 15, 14, 1, C.ink);
   }
   function table(c, x, y) {
+    P.shadow(c, x + 8, y + 14, 7, 1);
+    box(c, x, y + 2, 16, 11, C.ink);
     box(c, x + 1, y + 3, 14, 8, '#a86e3a'); box(c, x + 1, y + 3, 14, 2, '#c88e52'); box(c, x + 1, y + 11, 14, 1, C.woodD);
     box(c, x + 2, y + 12, 2, 3, C.woodD); box(c, x + 12, y + 12, 2, 3, C.woodD);
   }
@@ -72,7 +103,8 @@
     box(c, x + 3, y + 7, 10, 7, '#302020'); box(c, x + 4, y + 10, 8, 3, '#f08838'); dot(c, x + 6, y + 9, '#f8d048');
   }
   function counter(c, x, y, n) {
-    box(c, x, y + 4, T, 12, '#9a6838'); box(c, x, y + 3, T, 4, '#d8b070'); box(c, x, y + 15, T, 1, C.ink);
+    box(c, x, y + 4, T, 12, '#9a6838'); box(c, x, y + 3, T, 4, '#d8b070'); box(c, x, y + 3, T, 1, '#ecd0a0'); box(c, x, y + 15, T, 1, C.ink);
+    box(c, x, y + 7, T, 1, '#7a4e28'); box(c, x + 2, y + 9, 12, 1, '#7a4e28'); box(c, x + 7, y + 11, 2, 1, '#d8b070');
     if (n(-1, 0) !== 'c') box(c, x, y + 3, 1, 13, C.ink);
     if (n(1, 0) !== 'c') box(c, x + 15, y + 3, 1, 13, C.ink);
   }
