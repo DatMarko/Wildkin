@@ -33,48 +33,48 @@
   function vargaFirst(api) {
     api.set('metVarga');
     return { lines: [
-      'Prof. Varga: The incubator door was open when I came in. Your growth broth is gone. All of it.',
-      'Prof. Varga: There are footprints in the spill. Small ones. Several kinds.',
-      'Ren: The fan was overheating. I propped the door and the window for ten minutes.',
-      'Prof. Varga: Ten minutes.',
-      'Ren: I may have fallen asleep at the bench.',
-      'Prof. Varga: The broth speeds up growth. It was meant for plant tissue. Animals came in for the warmth and drank it, and the rest went down the sink.',
-      'Prof. Varga: The sink drains to the duck pond. The pond feeds Millbrook. Millbrook runs to the lake.',
-      'Prof. Varga: Anything that drank it is growing up in days instead of years. The biosafety review is on Friday.',
-      'Prof. Varga: If I report it, the lab closes. If I don\'t, I need one of every kind that drank it caught, checked and logged.',
-      'Ren: So you\'re not reporting it.',
-      'Prof. Varga: I haven\'t decided. Bring them in and I\'ll have less to decide.',
-      'Prof. Varga: Three young ones fell asleep under the bench, full of broth. They\'re tame. Take one.',
+      'Prof. Varga: Close the door, Ren. Have you looked at the incubator yet?',
+      'Ren: Not since last night. Why, what happened?',
+      'Prof. Varga: The door was open all night and the growth broth is gone. There are muddy footprints all over the shelf, all different sizes.',
+      'Ren: The fan was overheating, so I propped the door and the window. I meant to shut them after ten minutes.',
+      'Prof. Varga: And then you fell asleep at the bench.',
+      'Ren: Yes. I\'m sorry.',
+      'Prof. Varga: Animals came in for the warmth and drank the broth. What they spilled went down the sink, and the sink drains to the duck pond.',
+      'Prof. Varga: That broth makes plant cells grow in days instead of weeks. If it does the same to animals, people will notice by the weekend.',
+      'Prof. Varga: The biosafety review is on Friday. I would like to know what we are dealing with before then.',
+      'Ren: What do you need me to do?',
+      'Prof. Varga: Find every kind that drank it. Catch one of each and log it, so I can see what the broth did to them.',
+      'Prof. Varga: Three young ones were still asleep under the bench this morning. They\'re calm with people. Take one with you.',
     ], then: 'starter' };
   }
 
   function vargaRewards(s, api) {
     const c = D.kindsLogged(s.caught);
-    if (c >= 4 && !api.flag('reward4')) { api.set('reward4'); api.give('jar', 5); return ['Prof. Varga: Four kinds logged. Here, more jars. Don\'t waste them.', 'You got 5 specimen jars.']; }
-    if (c >= 8 && !api.flag('reward8')) { api.set('reward8'); api.give('broth', 3); return ['Prof. Varga: Eight. Take some broth from the fridge. Leave the yoghurt, that one\'s mine.', 'You got 3 nutrient broths.']; }
-    if (c >= 12 && !api.flag('reward12')) { api.set('reward12'); api.give('coins', 1000); return ['Prof. Varga: Twelve of twelve. The department pays for field work. Technically this is field work.', 'You got 1000 coins.']; }
+    if (c >= 4 && !api.flag('reward4')) { api.set('reward4'); api.give('jar', 5); return ['Prof. Varga: Four kinds already. You\'ll run short of jars at this rate, so take these.', 'You got 5 specimen jars.']; }
+    if (c >= 8 && !api.flag('reward8')) { api.set('reward8'); api.give('broth', 3); return ['Prof. Varga: That makes eight. There\'s spare broth in the fridge, take some for the road. Not the yoghurt, that\'s mine.', 'You got 3 nutrient broths.']; }
+    if (c >= 12 && !api.flag('reward12')) { api.set('reward12'); api.give('coins', 1000); return ['Prof. Varga: All twelve logged. The department pays students for field work, and as far as the forms know, this was field work.', 'You got 1000 coins.']; }
     return null;
   }
 
   function vargaNext(s, api) {
-    if (!api.flag('gotBreezel')) return ['Prof. Varga: A boy in town has been telling everyone a flying sock stole his kite. Start with him.'];
-    if (!api.flag('gotElderbark')) return ['Prof. Varga: A fluff glider. They nest in the meadow hedges. It will grow faster than anything else you have.', 'Prof. Varga: The grove warden called. Something large in the Old Grove, west of the meadow. Your Breezel can shift the leaves at the gate.'];
-    if (!api.flag('gotReedfin')) return ['Prof. Varga: The miller in Millbrook says his wheel has stopped. West of town. The bridge is out, so bring something that grows.'];
-    if (!api.flag('gotCairnox')) return ['Prof. Varga: Quarry Road, east of town. The ford is shallow if you have something that knows water.', 'Prof. Varga: Dana runs the quarry. Be polite. She is not.'];
-    if (!api.flag('ending') && !hasType(s, 'sun')) return ['Prof. Varga: The hill path is choked with dead thorn. You need something that runs hot.', 'Prof. Varga: Embit come out after dark in town. Solune are out at dawn by the lake.'];
-    if (!api.flag('ending')) return ['Prof. Varga: The lanterns on Lantern Hill keep switching on by themselves. Big moths, apparently.', 'Prof. Varga: Go at night. Take jars.'];
+    if (!api.flag('gotBreezel')) return ['Prof. Varga: Start in town. A boy called Pip keeps telling people a flying sock took his kite. I\'d like to know what he actually saw.'];
+    if (!api.flag('gotElderbark')) return ['Prof. Varga: That glider can push leaves aside with its wings. It should get you through the Old Grove gate, west of the meadow.', 'Prof. Varga: The grove warden rang me. Something large is standing in the clearing and the deer won\'t go near it.'];
+    if (!api.flag('gotReedfin')) return ['Prof. Varga: Gus at the mill says something is sitting in his mill race and the wheel has stopped.', 'Prof. Varga: Millbrook is west of town. The bridge is out, so you\'ll need something that can grow a way across.'];
+    if (!api.flag('gotCairnox')) return ['Prof. Varga: Dana at the quarry thinks something is living in the north cave. Take Quarry Road east from town.', 'Prof. Varga: The ford on the way is shallow, but bring something that\'s happy in water. And be polite to Dana, she\'s had a long week.'];
+    if (!api.flag('ending') && !hasType(s, 'sun')) return ['Prof. Varga: The path up Lantern Hill is blocked by a dead thornbush. You\'ll need something that runs hot to clear it.', 'Prof. Varga: Embit come out in town after dark. Solune lie in the sun by the lake first thing in the morning.'];
+    if (!api.flag('ending')) return ['Prof. Varga: The council keeps getting calls about the lanterns on the hill switching on by themselves. I think that\'s our last one.', 'Prof. Varga: Go up after dark, and take more jars than you think you need.'];
     return null;
   }
 
   function vargaTalk(s, ph, api) {
     if (!api.flag('metVarga')) return vargaFirst(api);
-    if (!api.flag('hasStarter')) return { lines: ['Prof. Varga: Pick one. They\'re getting restless.'], then: 'starter' };
+    if (!api.flag('hasStarter')) return { lines: ['Prof. Varga: Go on, pick one. They\'re waking up and they\'re hungry.'], then: 'starter' };
     const r = vargaRewards(s, api);
     if (r) return r;
     const next = vargaNext(s, api);
     if (next) return next;
-    if (ph === 'evening') return ['Prof. Varga: I come here to water things that can\'t walk off. It\'s restful.'];
-    return ['Prof. Varga: The review board wants a name for the organisms. I told them "Wildkin". You said it once and it stuck.', 'Prof. Varga: Twelve wells were loaded. The plate has twenty-four. All twenty-four are empty. We\'ll talk about that.'];
+    if (ph === 'evening') return ['Prof. Varga: I come out here in the evenings to water the seedlings. Nothing in here can run off, which is a nice change this week.'];
+    return ['Prof. Varga: The review board wanted a name for them. I said Wildkin, since that\'s what you kept calling them.', 'Prof. Varga: Something still bothers me, though. You loaded twelve wells, and the plate has twenty-four. All of them are empty.'];
   }
 
   function leagueDone(s) {
@@ -92,95 +92,95 @@
   function julesTalk(s, ph, api) {
     if (api.flag('gotElderbark') && ph === 'evening' && !api.flag('julesGig')) {
       api.set('julesGig'); api.give('broth', 2);
-      return ['Jules is tuning a guitar in the corner. Nobody else is here.', 'Jules: You came. The open mic was cancelled. I didn\'t tell you, to see if you\'d turn up.', 'Ren: That\'s mean.', 'Jules: It worked. Here, Varga left these in our fridge. They\'re not food. I checked.', 'You got 2 nutrient broths.'];
+      return ['Jules is tuning a guitar in the corner of the bakery. The chairs are already stacked.', 'Jules: Oh, you came. They cancelled the open mic, but I wanted to see if you\'d turn up.', 'Ren: You could have texted me.', 'Jules: I know. Here, these were in our fridge with Varga\'s name on them. I figured you\'d want them.', 'You got 2 nutrient broths.'];
     }
-    if (api.flag('ending')) return ['Jules: So you\'re not getting expelled.', 'Ren: Probably not.', 'Jules: Good. You owe me nine coffees. I wrote them down.'];
-    if (ph === 'morning') return ['Jules: You came in at four again. You smelled like a pond.', 'Jules: I\'m not asking. I\'m just saying it was a pond.'];
-    if (ph === 'evening' && api.flag('gotElderbark')) return ['Jules: Marta lets me practise here if I sweep up. Best deal in town.'];
-    if (ph === 'evening') return ['Jules: Open mic at the bakery, some evening this week. You should come. You won\'t, but you should.'];
-    if (ph === 'night') return ['Jules is asleep. One sock on.'];
-    return ['Jules: I told Dr. Osei you had flu. That\'s twice. Next time you have actual flu, nobody will believe you.'];
+    if (api.flag('ending')) return ['Jules: So are they kicking you out or not?', 'Ren: I don\'t think so. Varga is calling it a discovery.', 'Jules: Good. Then you can start paying me back for all that coffee.'];
+    if (ph === 'morning') return ['Jules: You got in at four again, and you smelled like a pond. Are you okay?', 'Ren: I\'m fine. It\'s for the lab.', 'Jules: Okay. Eat something before you go out.'];
+    if (ph === 'evening' && api.flag('gotElderbark')) return ['Jules: Marta lets me practise here after closing if I sweep up. It\'s the only quiet room in town.'];
+    if (ph === 'evening') return ['Jules: There\'s an open mic at the bakery this week. You should come, if you\'re not out chasing animals.'];
+    if (ph === 'night') return ['Jules is asleep with the desk lamp still on.'];
+    return ['Jules: I told Dr. Osei you had the flu, so you\'re covered for Ecology today. That\'s twice now, though.'];
   }
 
   function teoTalk(s, ph, api) {
-    if (!api.flag('teo1')) return ['Teo: Don\'t look at me. I didn\'t leave the door open.'];
-    if (api.flag('ending')) return ['Teo: I logged eleven. Eleven is a great number. Nobody remembers who got twelve.', 'Teo: Except me. I remember.'];
+    if (!api.flag('teo1')) return ['Teo: Varga has been in a mood since seven. What did you do?'];
+    if (api.flag('ending')) return ['Teo: I ended up with eleven. I\'m still annoyed about the twelfth.', 'Teo: Well done, though. I mean it.'];
     const n = Math.min(11, Math.max(1, D.kindsLogged(s.caught) - 1));
-    return ['Teo: I\'m on ' + n + ' kinds. Don\'t tell me yours. I\'ll find out anyway.'];
+    return ['Teo: I\'m on ' + n + ' kinds. How many have you got? No, actually, don\'t tell me.'];
   }
 
   function martaTalk(s, ph, api) {
     if (!api.flag('martaAsk')) {
       api.set('martaAsk');
-      return { lines: ['Marta: Something\'s been in my oven at night. Ate a full tray of croissants. Left the tray.', 'Marta: If you\'re the student with the animals, it\'s yours. Get it out.', 'Marta: Now, are you buying or just standing there?'], then: 'shop:bakery' };
+      return { lines: ['Marta: Are you the student with the animals? Something has been getting into my oven at night.', 'Marta: It ate a whole tray of croissants and left the tray. If it\'s one of yours, I want it out.', 'Marta: Now, did you want anything while you\'re here?'], then: 'shop:bakery' };
     }
     if (api.flag('ovenEmbit') && !api.flag('martaPaid')) {
       api.set('martaPaid'); api.give('bun', 5);
-      return { lines: ['Marta: Two nights, no missing croissants. Take these before I change my mind.', 'You got 5 honey buns.'], then: 'shop:bakery' };
+      return { lines: ['Marta: Two nights now and nothing has touched the oven. Thank you. Take these, they\'re from this morning.', 'You got 5 honey buns.'], then: 'shop:bakery' };
     }
-    return { lines: ['Marta: Buns are fifteen. They\'re worth twenty. Don\'t tell anyone.'], then: 'shop:bakery' };
+    return { lines: ['Marta: Buns are fifteen coins. You look like you skipped breakfast again.'], then: 'shop:bakery' };
   }
 
   function pipTalk(s, ph, api) {
     if (!api.flag('pipKite')) {
       api.set('pipKite');
-      return ['Pip: Are you the one looking for the flying sock?', 'Ren: It\'s not a sock.', 'Pip: It took my kite. It\'s in a tree in the meadow, at the top, where it\'s windy.', 'Pip: It wouldn\'t let go of the string. It looked happy. I don\'t know. Its face is mostly fluff.'];
+      return ['Pip: Are you looking for the flying sock?', 'Ren: It\'s not a sock. What did it do?', 'Pip: It grabbed my kite string and flew up the meadow. Now the kite is stuck in the trees at the very top, where it\'s windy.', 'Pip: It didn\'t look mean. I think it just liked the kite.'];
     }
     if (api.flag('gotBreezel') && !api.flag('kiteBack')) {
       api.set('kiteBack'); api.give('bun', 3);
-      return ['Ren hands back the kite. It has a few more holes than before.', 'Pip: Can I keep the sock?', 'Ren: No.', 'Pip: Can I visit the sock?', 'Ren: ...Yes.', 'Pip: Mum made too many buns. Take them or I\'ll have to eat them.', 'You got 3 honey buns.'];
+      return ['Ren hands back the kite. It has a few new holes in it.', 'Pip: You got it. Is the sock okay?', 'Ren: It\'s fine. It\'s coming back to the lab with me.', 'Pip: Can I come and see it some time?', 'Ren: If your mum says yes.', 'Pip: Mum made too many buns again. You can have these.', 'You got 3 honey buns.'];
     }
-    if (ph === 'evening' || ph === 'night') return ['Pip: I\'m not allowed out after tea. I\'m allowed to look out the window, though.'];
-    return ['Pip: Do they bite?', 'Ren: Some of them.', 'Pip: Which ones?', 'Ren: Mostly the ones you\'d expect.'];
+    if (ph === 'evening' || ph === 'night') return ['Pip: I have to be in after tea, but I can see the whole square from my window.'];
+    return ['Pip: Do they bite?', 'Ren: Some of them, if you grab them.', 'Pip: I won\'t grab them. I\'ll just look.'];
   }
 
   function nadiaTalk(s, ph, api) {
     if (api.flag('metNadia') && !api.flag('nadiaPrize') && leagueDone(s)) {
       api.set('nadiaPrize'); api.give('coins', 800);
-      return ['Nadia: Eighteen. I had you down for twelve and a broken wrist.', 'Nadia: The town pooled some money for whoever beat everyone. Nobody expected it to be paid.', 'You got 800 coins.'];
+      return ['Nadia: You beat all eighteen of them? I honestly thought someone would have stopped you by now.', 'Nadia: The town put some money together for whoever managed it. Nobody thought we\'d have to pay out.', 'You got 800 coins.'];
     }
     if (!api.flag('metNadia')) {
       api.set('metNadia');
-      return ['Nadia: You\'re Ren. The 214 student. I\'ve heard nothing about you, and certainly not from three different people.', 'Nadia: I keep notes on everything odd in town this week. For research. Ask any time.'];
+      return ['Nadia: You\'re Ren, from Room 214? Three different people have told me about you this week.', 'Nadia: I\'ve been writing down every strange thing people report in town. Come and ask if you want to know what\'s going on.'];
     }
-    if (!api.flag('gotBreezel')) return ['Nadia: Mrs Okafor\'s cat came home with moss on it. Moss. On a cat. That\'s your lawn ones, I assume.'];
-    if (!api.flag('gotElderbark')) return ['Nadia: Bram, the grove warden, came in for a book on deer behaviour. He never comes in. Something in the grove is bothering the deer.'];
-    if (!api.flag('gotReedfin')) return ['Nadia: Gus at the mill says his wheel stopped on Monday. He also says it "looked at him". He has said odder things.'];
-    if (!api.flag('gotCairnox')) return ['Nadia: A skip at the quarry moved six metres overnight. Dana measured it. Dana measures everything.'];
-    if (!api.flag('ending')) return ['Nadia: The council says the lanterns on Lantern Hill have a wiring fault. The council has not been up there at night.'];
-    return ['Nadia: My notes for this week are forty pages. I\'m thinking of a second volume.'];
+    if (!api.flag('gotBreezel')) return ['Nadia: Mrs Okafor\'s cat came home this morning with moss on its back. I\'m guessing that\'s to do with you.'];
+    if (!api.flag('gotElderbark')) return ['Nadia: Bram the grove warden came in for a book on deer. He never comes in. He says the deer won\'t go near the clearing.'];
+    if (!api.flag('gotReedfin')) return ['Nadia: Gus at the mill says his wheel stopped on Monday, and that something in the water looked at him.'];
+    if (!api.flag('gotCairnox')) return ['Nadia: Dana at the quarry says a full skip moved six metres overnight. She measured it, of course.'];
+    if (!api.flag('ending')) return ['Nadia: The council says the lanterns on Lantern Hill have a wiring fault. Nobody from the council has been up there at night.'];
+    return ['Nadia: I\'ve filled a whole notebook this week. I might ask you to read it over for mistakes.'];
   }
 
   function bramTalk(s, ph, api) {
-    if (!api.flag('gotElderbark')) return ['Bram: Big one. In the clearing, by the old oak.', 'Bram: Pushed a deer out yesterday. Gently. Don\'t stand on its feet.'];
-    return ['Bram: Clearing\'s quiet.', 'Bram: Deer are back.'];
+    if (!api.flag('gotElderbark')) return ['Bram: There\'s a big one standing in the clearing by the old oak. Hasn\'t moved in two days.', 'Bram: It shoved a deer out of the way yesterday, but gently. Go slow and you\'ll be fine.'];
+    return ['Bram: The clearing\'s quiet again and the deer are back. Thanks for that.'];
   }
 
   function gusTalk(s, ph, api) {
-    if (!api.flag('gotReedfin')) return ['Gus: Wheel\'s stopped. Something\'s sitting in the race and it won\'t shift.', 'Gus: I poked it with a broom. It took the broom.'];
-    if (!api.flag('gusPaid')) { api.set('gusPaid'); api.give('coins', 300); return ['Gus: Wheel\'s turning. Flour by Thursday. I\'m not asking what it was.', 'Gus: Here. That\'s what a man charges to unjam a wheel, so it\'s what I pay.', 'You got 300 coins.']; }
-    return ['Gus: Still got no broom.'];
+    if (!api.flag('gotReedfin')) return ['Gus: Wheel stopped on Monday. There\'s something sat in the race and it won\'t budge.', 'Gus: I tried to shift it with a broom. It kept the broom.'];
+    if (!api.flag('gusPaid')) { api.set('gusPaid'); api.give('coins', 300); return ['Gus: Wheel\'s turning again. I don\'t need to know what it was, I\'m just glad it\'s gone.', 'Gus: Here. It\'s what I\'d have paid a man to unjam it, so it\'s yours.', 'You got 300 coins.']; }
+    return ['Gus: If you see my broom anywhere, I\'d like it back.'];
   }
 
   function danaTalk(s, ph, api) {
-    if (!api.flag('gotCairnox')) return ['Dana: Hard hats past this point. You don\'t have one, so I didn\'t see you.', 'Dana: Something big is living in the north cave. It moved a full skip on Tuesday. Six metres. I measured.'];
-    return ['Dana: You walked out of my cave with a rock that walks.', 'Dana: I\'ll need that in writing. Two copies.'];
+    if (!api.flag('gotCairnox')) return ['Dana: Nobody goes past here without a hard hat. I\'ll pretend I didn\'t see you.', 'Dana: Something big is living in the north cave. On Tuesday it moved a full skip six metres. I measured.'];
+    return ['Dana: So that\'s what was living in my cave. You\'ll have to fill in an incident form, I\'m afraid. Two copies.'];
   }
 
   function marloTalk(s, ph, api) {
     if (api.flag('tackle') && !api.flag('tackleBack')) {
       api.set('tackleBack'); api.give('coins', 200); api.give('broth', 1);
-      return ['Marlo: My box! The eel didn\'t get it.', 'Marlo: Eel was as long as three boats, by the way. Here. For your trouble.', 'You got 200 coins and a nutrient broth.'];
+      return ['Marlo: That\'s my tackle box. You went all the way out to the island for it?', 'Marlo: That eel was as long as three boats, you know. Here, for your trouble.', 'You got 200 coins and a nutrient broth.'];
     }
     if (!api.flag('marloAsk')) {
       api.set('marloAsk');
-      return ['Marlo: Saw an eel last night. Long as my boat. Glowing down the back.', 'Marlo: Left my tackle box on the island when it came up. I\'m not going back out there.', 'Marlo: If you happen to wade over, it\'s green. You can\'t miss it.'];
+      return ['Marlo: I saw an eel out by the island last night. Long as my boat, with a light running down its back.', 'Marlo: I left my tackle box on the island when it came up. I\'m not going back out there for it.', 'Marlo: If you end up wading over, it\'s the green one.'];
     }
-    return ['Marlo: That eel. Long as two boats. Maybe two and a bit.'];
+    return ['Marlo: That eel, I\'m telling you. Long as two boats. Maybe a bit more.'];
   }
 
   function hollisTalk() {
-    return { lines: ['Hollis: Jars are twenty. I don\'t know what you want them for and I\'m not asking.'], then: 'shop:store' };
+    return { lines: ['Hollis: Jars are twenty coins. Half the students in town have been in for them this week.'], then: 'shop:store' };
   }
 
   function teoWhere(s, ph) {
@@ -220,59 +220,59 @@
   const L = (skin, hair, shirt, pants, extra) => Object.assign({ skin, hair, shirt, pants, kind: 'adult' }, extra || {});
   const TRAINERS = [
     T('priya', 'Priya', L('#c98f62', '#1a1a2a', '#4aa06a', '#3a3a4a', { long: true }), ['campus', 6, 16, 3], 3, [['mossling']],
-      ['Priya: You\'re the 214 kid. Everyone in Ecology knows.', 'Priya: I caught one of yours behind the bins. Let\'s see if yours is any better.'],
-      ['Priya: Okay. Yours is better.'], ['Priya: Mine lives in a fish tank now. It seems fine with it.']),
+      ['Priya: Hey, you\'re the one from Room 214, right? I caught one of yours behind the bins last night.', 'Priya: Want to see if it\'s any good?'],
+      ['Priya: Okay, yours is definitely better. Mine is still tiny.'], ['Priya: If yours get worn out, the field kits out in the wild will patch them up. Each one only works once a run, though.']),
     T('sam', 'Sam', L('#f0c49a', '#c0a060', '#e04a6a', '#2a2a3a'), ['campus', 23, 26, 1], 4, [['embit']],
-      ['Sam: I found this one asleep on my radiator. Now it\'s my running partner. Fight?'],
-      ['Sam: It\'s fine. It doesn\'t like running anyway.'], ['Sam: It sits on my shoulder while I run. Keeps my neck warm.']),
+      ['Sam: I found this one asleep on my radiator, and now it comes running with me. Want a battle?'],
+      ['Sam: Fair enough. It\'s more of a sprinter anyway.'], ['Sam: Mine hates getting wet. Anything from the brook and it just sulks, so that\'s the way to beat it.']),
     T('ollie', 'Ollie', L('#8d5a3b', '#1a1210', '#4a7ad0', '#d0c090', { kind: 'kid' }), ['town', 10, 31, 2], 3, [['embit']],
-      ['Ollie: My big sister says these are illegal. Battle me before she gets home.'],
-      ['Ollie: Don\'t tell my sister.'], ['Ollie: My sister\'s got one too now. Hers is bigger.']),
+      ['Ollie: My sister says I\'m not allowed one of these. Battle me before she gets home.'],
+      ['Ollie: Please don\'t tell her.'], ['Ollie: When you beat one, it leaves stuff behind, like scales and moss. You can make things out of it on the workbench in your bag.']),
     T('hal', 'Hal', L('#e0b090', '#9a9a9a', '#6a7a4a', '#5a4a3a', { cap: '#5a6a3a' }), ['meadow', 22, 38, 1], 2, [['mossling']],
-      ['Hal: Thirty years birdwatching. Now this. Do you know how annoying this is for my records?'],
-      ['Hal: Well. That\'s going in the notebook too.'], ['Hal: I\'ve started a separate notebook for yours.']),
+      ['Hal: I\'ve kept bird records on this meadow for thirty years. Now I\'ve got these to write up as well. Battle?'],
+      ['Hal: Well, that\'s going in the notebook too.'], ['Hal: The mossy ones don\'t like heat, and the wind knocks them about. I\'ve watched the gliders bully them all week.']),
     T('gwen', 'Gwen', L('#d4a07a', '#a03a2a', '#d07a2a', '#3a4a5a'), ['meadow', 16, 30, 2], 2, [['embit']],
-      ['Gwen: Found this one in my boot this morning. Battle?'],
-      ['Gwen: It\'s heavier than it looks. So is my boot now.'], ['Gwen: I hike in sandals now.']),
+      ['Gwen: This one was asleep in my boot this morning. It hasn\'t left me alone since. Battle?'],
+      ['Gwen: Ah well. It\'s heavier than it looks, at least.'], ['Gwen: If you lose out here it isn\'t the end of the world. You go home, and anything you\'ve learned comes with you.']),
     T('rosa', 'Rosa', L('#b57a52', '#2a1a1a', '#f0d040', '#d04a6a', { kind: 'kid' }), ['meadow', 23, 24, 1], 3, [['frillet']],
-      ['Rosa: I named mine Kevin. Ready?'],
-      ['Rosa: Kevin did his best.'], ['Rosa: Kevin sleeps in my lunchbox. Mum doesn\'t know.']),
+      ['Rosa: I named mine Kevin. Are you ready?'],
+      ['Rosa: Kevin did his best.'], ['Rosa: Kevin hates moss. He won\'t even walk on the lawn any more.']),
     T('dev', 'Dev', L('#c98f62', '#2a2020', '#5a5ab0', '#3a3a3a', { glasses: true }), ['meadow', 15, 13, 2], 2, [['mossling'], ['thistlehog']],
-      ['Dev: Biology second year. I have questions about your methods, and also I want to fight.'],
-      ['Dev: My questions still stand.'], ['Dev: Was the medium agar-based? You don\'t have to answer. I\'ll guess.']),
+      ['Dev: You\'re in Varga\'s lab? I\'m second year Biology. I\'ve got questions about how you grew these, but battle first.'],
+      ['Dev: Okay, fair. My questions still stand.'], ['Dev: I merged two of mine to see what would happen. The one that stayed got bigger and picked up the other one\'s best move.']),
     T('ines', 'Ines', L('#e8c0a0', '#5a3a2a', '#3a8a8a', '#4a3a2a', { cap: '#c05a2a' }), ['grove', 28, 12, 1], 4, [['thistlehog'], ['mossling']],
-      ['Ines: I came camping to get away from people. You are a person.'],
-      ['Ines: Still a person.'], ['Ines: The prickly one sleeps in my boot. I\'ve stopped fighting it.']),
+      ['Ines: I came out here camping to get away from people, and then these two moved into my tent. Battle?'],
+      ['Ines: Okay. You can have the path.'], ['Ines: There\'s a field kit just up the path from here. Use it once and you can start out from there next time.']),
     T('lowe', 'Dr. Lowe', L('#f2c8a8', '#d0d0d0', '#8a6a4a', '#4a4a4a', { glasses: true, beard: true }), ['grove', 8, 26, 2], 3, [['mossling'], ['embit']],
-      ['Dr. Lowe: Botany department. That moss is photosynthesising while it walks. I want a closer look.'],
-      ['Dr. Lowe: Fascinating. Ow.'], ['Dr. Lowe: I\'d like a sample. Not now. When it\'s asleep.']),
+      ['Dr. Lowe: Botany department. That moss on yours is growing while it walks, and I\'d like a closer look.'],
+      ['Dr. Lowe: Fascinating. Painful, but fascinating.'], ['Dr. Lowe: Moss holds up well against water and stone. Against fire it doesn\'t stand a chance, so keep it away from the warm ones.']),
     T('fen', 'Fen', L('#d9a070', '#4a3a2a', '#4a6a3a', '#3a4a6a', { cap: '#3a5a3a' }), ['millbrook', 10, 27, 2], 2, [['frillet'], ['reedfin']],
-      ['Fen: Went fishing. Caught these. Fish are scared off for a mile.'],
-      ['Fen: Back to fishing, then. Not that there are any.'], ['Fen: These two eat my bait. Every time.']),
+      ['Fen: I came out to fish and caught these two instead. Now nothing\'s biting. Fancy a battle?'],
+      ['Fen: Back to the fishing, then. Not that there\'s anything left to catch.'], ['Fen: Two reed strips tied together make a splint. Put it on the one that takes the most hits and it heals up after every win.']),
     T('bea', 'Bea', L('#f0c49a', '#f0e0a0', '#d06aa0', '#3a3a6a', { kind: 'kid' }), ['millbrook', 24, 13, 1], 1, [['thistlehog'], ['mossling']],
-      ['Bea: Battle me. If I win I\'m allowed a dog.'],
-      ['Bea: Mum said that anyway.'], ['Bea: I\'m still not allowed a dog. I have a hedgehog made of thistles.']),
+      ['Bea: Battle me. If I win, Mum says I can have a dog.'],
+      ['Bea: She was going to say no anyway.'], ['Bea: Still no dog. I\'ve got a prickly hedgehog thing instead, and it\'s better than a dog.']),
     T('kit', 'Kit', L('#c98f62', '#2a2a2a', '#20a0c0', '#2a2a2a', { cap: '#20a0c0' }), ['road', 22, 4, 0], 2, [['cindrel'], ['pebblit']],
-      ['Kit: Cycled into this one. It went straight under my wheel and bounced off. Fight?'],
-      ['Kit: I need a new wheel anyway.'], ['Kit: Mine rides in the basket. It hates hills.']),
+      ['Kit: I nearly ran this one over on my bike. It bounced off the wheel and then followed me home. Battle?'],
+      ['Kit: Okay, okay. I needed a new wheel anyway.'], ['Kit: The stony one can\'t stand anything wet, and moss gets the better of it too. It rides in my basket when it rains.']),
     T('abe', 'Abe', L('#e0b090', '#6a4a2a', '#f0a020', '#3a3a3a', { cap: '#f0d020' }), ['road', 30, 8, 1], 3, [['pebblit'], ['lichenclaw']],
-      ['Abe: Survey crew. I\'m supposed to measure this road. Something keeps eating my markers.'],
-      ['Abe: That\'s fair.'], ['Abe: It\'s eating the markers again.']),
+      ['Abe: I\'m on the survey crew for this road, and something keeps eating my marker pegs. Is it one of yours?'],
+      ['Abe: That\'s fair. I\'ll put it in the report.'], ['Abe: Two lots of grit make a grit wrap. My lads put one on the stone one and now it shrugs off a fair bit of every hit.']),
     T('jo', 'Jo', L('#9a6a4a', '#1a1a1a', '#f0a020', '#3a3a4a', { cap: '#f2d020' }), ['quarry', 21, 16, 1], 2, [['pebblit'], ['cindrel']],
-      ['Jo: Lunch break. Fight me, I\'ve got twenty minutes.'],
-      ['Jo: Eighteen minutes. Not bad.'], ['Jo: The warm one sits on my sandwiches. Keeps them toasty.']),
+      ['Jo: I\'m on my lunch break, so I\'ve got about twenty minutes. Battle?'],
+      ['Jo: Eighteen minutes. Not bad at all.'], ['Jo: The warm one sits on my sandwiches to keep them toasty. Shame it goes down so fast against stone.']),
     T('rafe', 'Rafe', L('#f0c49a', '#a03a2a', '#f0a020', '#3a3a4a', { cap: '#f2d020' }), ['quarry', 14, 22, 2], 2, [['cindrel'], ['cobbleback', 'gritwrap']],
-      ['Rafe: Dana says no animals on site. These aren\'t animals. Probably. Fight?'],
-      ['Rafe: Don\'t tell Dana.'], ['Rafe: Dana knows.']),
+      ['Rafe: Dana says no animals on site. I\'m not sure these count as animals. Battle?'],
+      ['Rafe: Just don\'t mention this to Dana.'], ['Rafe: She already knew. Anyway, the cave\'s past the office to the north. Stone ones are tough, so bring something from the brook.']),
     T('sasha', 'Sasha', L('#b57a52', '#3a2a1a', '#a04ad0', '#2a2a3a', { long: true }), ['quarry', 22, 8, 1], 3, [['thistlehog'], ['cobbleback']],
-      ['Sasha: I climb here on weekends. Today it\'s mostly been battling. Ready?'],
-      ['Sasha: Rope burn would hurt less.'], ['Sasha: The beetle one climbs better than me. It\'s humbling.']),
+      ['Sasha: I come here to climb at weekends. Today I\'ve mostly been battling. Ready?'],
+      ['Sasha: Ouch. Rope burn would have hurt less.'], ['Sasha: The beetle one climbs better than I do. Bring moss against it, it can\'t do much about moss.']),
     T('nell', 'Nell', L('#e8c0a0', '#d0a040', '#20a0a0', '#20a0a0'), ['lakeshore', 11, 22, 1], 2, [['fennewt'], ['fennewt']],
-      ['Nell: Swam with these this morning. They\'re faster than me. Battle?'],
-      ['Nell: They\'re faster than you too, for the record.'], ['Nell: They follow me along the shore. I\'m a bit famous now.']),
+      ['Nell: I swam with these two this morning. They\'re much faster in the water than I am. Battle?'],
+      ['Nell: Okay, you win. They\'ll be sulking all afternoon.'], ['Nell: Watch the lake after dark. Something long comes up near the island, and Marlo won\'t stop talking about it.']),
     T('otto', 'Otto', L('#d4a07a', '#5a5a5a', '#c0c0c0', '#4a4a6a', { beard: true }), ['lakeshore', 20, 4, 0], 1, [['cindrel', 'cinderband'], ['lichenclaw']],
-      ['Otto: I paint the lake. These two keep walking into the painting. Let\'s fight about it.'],
-      ['Otto: I\'ll paint them in. That\'s easier.'], ['Otto: The moss one is a good model. It doesn\'t move.']),
+      ['Otto: I paint the lake, and these two keep wandering into the picture. Let\'s settle it.'],
+      ['Otto: Fine. I\'ll just paint them in.'], ['Otto: The fox with the mane only shows up out on the point first thing in the morning. It\'s gone by the time the light\'s good.']),
   ];
 
   /* Off the main path: three tough trainers who never call Ren over. Talk to them to battle. Their creatures wear gear.
@@ -281,16 +281,16 @@
   const VETERANS = [
     V('vetIrene', 'Irene', L('#e0b090', '#e8e8e8', '#7a4a8a', '#3a3a4a', { long: true }), ['meadow', 37, 10, 1],
       [['thistlehog', 'gritwrap'], ['pebblit'], ['breezel', 'downcollar']], { broth: 2 },
-      ['Irene: I used to run the county show. Best in breed, three years. Want to see what a trained one does?'],
-      ['Irene: You read the types well. That\'s most of it.'], ['Irene: Come back when they\'ve grown. I\'d like to see them then.']),
+      ['Irene: I ran the county show for twenty years, so I know a well kept animal when I see one. Want to try against mine?'],
+      ['Irene: You read the types well. That\'s most of it.'], ['Irene: Come back when yours have grown a bit. I\'d like to see what they turn into.']),
     V('vetMoss', 'Moss', L('#9a6a4a', '#3a2a1a', '#3a6a3a', '#4a3a2a', { beard: true, cap: '#2a4a2a' }), ['millbrook', 33, 26, 1],
       [['fennewt'], ['reedfin', 'quickfin'], ['lichenclaw', 'poultice']], { broth: 3 },
-      ['Moss: Thirty years on this stream. I know every pool. These three know them better. Fancy it?'],
-      ['Moss: Fair enough. The stream\'s yours today.'], ['Moss: The newt one\'s started sleeping in my waders.']),
+      ['Moss: Thirty years I\'ve fished this stream, and these three know it better than I do. Fancy a go?'],
+      ['Moss: Fair enough. The stream\'s yours today.'], ['Moss: The newt has taken to sleeping in my waders. I\'ve given up trying to stop it.']),
     V('vetAnya', 'Anya', L('#c98f62', '#1a1a2a', '#c04a3a', '#2a2a3a', { glasses: true }), ['lakeshore', 37, 13, 1],
       [['kitewing', 'cinderband'], ['pikestrider', 'quickfin'], ['cobbleback', 'gritwrap']], { broth: 4, jar: 5 },
-      ['Anya: Field ecologist. I\'ve been watching yours change all week. Let\'s see if they\'re ready.'],
-      ['Anya: They\'re ready. Take these, I have more than I need.'], ['Anya: I\'m writing them up. Your name goes on it. Second, after mine.']),
+      ['Anya: I\'m a field ecologist. I\'ve been watching yours change all week. Let\'s see if they\'re ready.'],
+      ['Anya: They\'re ready. Take these, I\'ve got more than I need.'], ['Anya: I\'m writing these up for a journal. You\'ll be on the paper too, as long as you send me your notes.']),
   ];
   for (let i = 0; i < VETERANS.length; i++) TRAINERS.push(VETERANS[i]);
 
@@ -306,12 +306,12 @@
   }
 
   const TEO_LINES = {
-    teo1: { hello: ['Teo: Hold on. If these end up in a paper, my name\'s on it.', 'Teo: First to log all twelve. And I\'m taking this one.', 'Teo: I caught mine on the window ledge on the way in. It was asleep. Now it isn\'t.', 'Teo: Best of one. Let\'s see what you picked.'],
-      win: ['Teo: Okay. One to you. I\'m counting.'], lose: ['Teo: One to me. I\'m writing that down. Actually, I\'ve written it down.'] },
-    teo2: { hello: ['Teo: Took you long enough. I\'ve been here since seven.', 'Teo: Rematch. Winner takes the big one in the clearing.'],
-      win: ['Teo: Fine. It\'s yours. I don\'t even like trees.'], lose: ['Teo: Go back, rest up, come and lose properly.'] },
-    teo3: { hello: ['Teo: The moth\'s mine. It\'s the last one and I\'m due a win.', 'Teo: Also I\'ve been up here two hours and it\'s cold.'],
-      win: ['Teo: ...Fine. Go on. It\'s been circling the bench since eleven.'], lose: ['Teo: Come back when you\'ve warmed up. I won\'t have.'] },
+    teo1: { hello: ['Teo: Hang on. If these end up in a paper, I want my name on it too.', 'Teo: I caught one on the window ledge on my way in. It was asleep at the time.', 'Teo: First one to log all twelve wins. Let\'s see what you picked.'],
+      win: ['Teo: Okay, one to you. I\'m keeping count, though.'], lose: ['Teo: One to me. I\'m writing that down.'] },
+    teo2: { hello: ['Teo: Took you long enough. I\'ve been out here since seven.', 'Teo: Whoever wins gets to go after the big one in the clearing.'],
+      win: ['Teo: Fine, it\'s yours. I don\'t even like trees.'], lose: ['Teo: Go and rest up. I\'ll still be here.'] },
+    teo3: { hello: ['Teo: The one with the lanterns is the last one, and I\'m having it.', 'Teo: I\'ve been up here two hours and I can\'t feel my hands, so let\'s get on with it.'],
+      win: ['Teo: Fine. Go on, then. It\'s been circling the bench since eleven.'], lose: ['Teo: Come back when you\'ve warmed up. I\'ll still be freezing.'] },
   };
 
   /* ---------- creatures met in story scenes ----------
@@ -320,17 +320,17 @@
   const night = (ph) => ph === 'night' || ph === 'evening';
   const BEASTS = [
     { id: 'breezel', species: 'breezel', boost: 1.1, ends: true, at: ['meadow', 30, 8, 0], flag: 'gotBreezel', when: () => true,
-      intro: ['A long, fluffy thing is wrapped round a kite string, rising and dropping on the wind.', 'It sees Ren. It does not let go of the string.'] },
+      intro: ['Up at the top of the meadow, a long, fluffy animal is hanging on to a kite string and riding the wind.', 'It sees Ren coming and holds on tighter.'] },
     { id: 'elderbark', species: 'elderbark', boost: 1, ends: true, at: ['grove', 10, 19, 3], flag: 'gotElderbark', when: () => true,
-      intro: ['Something the size of a pony stands under the old oak with its feet in the soil.', 'Its branches turn towards Ren, slowly. It is not going to move. He is.'] },
+      intro: ['Something the size of a pony is standing under the old oak, with its hooves sunk into the soil.', 'It turns its head and its branches slowly towards Ren, and stays exactly where it is.'] },
     { id: 'reedfin', species: 'reedfin', boost: 1.6, ends: true, at: ['mill', 9, 1, 0], flag: 'gotReedfin', when: () => true,
-      intro: ['A fish is sitting in the mill race, wedged against the wheel. It is holding a broom.', 'Its whiskers start twitching. It does not want to leave.'] },
+      intro: ['A big whiskered fish is wedged in the mill race, right against the wheel. Gus\'s broom is stuck under its fin.', 'It thrashes when Ren gets close. It likes it here.'] },
     { id: 'cairnox', species: 'cairnox', boost: 1.33, ends: true, at: ['cave', 16, 5, 0], flag: 'gotCairnox', when: () => true,
-      intro: ['What Ren took for a boulder breathes out. Lichen slides off its back.', 'It has been lying on the cave floor long enough to leave a dent.'] },
+      intro: ['What Ren took for a boulder lets out a long breath, and lichen slides off its back.', 'It has been lying here long enough to press a dent into the cave floor.'] },
     { id: 'solune', species: 'solune', boost: 1.3, at: ['lakeshore', 36, 7, 1], flag: 'gotSolune', when: (s, ph) => ph === 'morning',
-      intro: ['A fox with an orange mane is lying in the first sun on the point, eyes half shut.', 'It hears Ren, gets up, and decides whether he is worth running from.'] },
+      intro: ['A fox with a bright orange mane is lying out on the point in the first of the sun.', 'It hears Ren, gets up, and watches him to see what he does next.'] },
     { id: 'lumoth', species: 'lumoth', boost: 1.35, ends: true, at: ['hill', 12, 7, 0], flag: 'ending', when: (s, ph) => night(ph) && s.flags.has('teo3'),
-      intro: ['Every lantern on the hill is lit. Moths circle each one.', 'In the middle, over the bench, is a moth as big as a cat, glowing.', 'Ren: The last one. The broth must have soaked down to where it was sleeping.', 'It drifts down to look at Ren. It is not scared. It is curious.'] },
+      intro: ['Every lantern on the hill is lit. Moths circle each one.', 'In the middle, over the bench, is a moth as big as a cat, glowing.', 'Ren: That\'s the last one. The broth must have soaked down to wherever it was sleeping.', 'It drifts down to get a look at Ren, more curious than scared.'] },
   ];
 
   /* ---------- signs ---------- */
@@ -402,32 +402,32 @@
   const SCENES = {
     intro: [
       'Science Hall, Room 214. 2:40 in the morning.',
-      'Ren: Incubator at thirty-seven degrees. Twelve plant samples in Varga\'s growth broth. Lid on.',
-      'Ren: Fan\'s rattling again. I\'ll prop the door and open the window for ten minutes.',
-      'Ren: Ten minutes.',
+      'Ren: Incubator at thirty-seven degrees. Twelve plant samples in Varga\'s growth broth, lids on.',
+      'Ren: The fan\'s rattling again. I\'ll prop the door and open the window for ten minutes, just to cool it down.',
+      'Ren sits down at the bench to wait.',
     ],
     wake: [
-      'Jules: You came in at four. You smelled like a hospital.',
-      'Jules: Also your phone\'s been buzzing for an hour.',
+      'Jules: Ren. Your phone has been buzzing for an hour.',
+      'Jules: You got in at four, by the way. I heard you.',
       'Seven messages from Prof. Varga. The last one says: "214. Now."',
     ],
-    campusBlock: ['Ren: Lab first. Varga\'s messages are getting shorter.'],
-    starterPicked: ['Prof. Varga: Specimen jars. A tired one will climb in by itself. They like the broth.', 'You got 5 specimen jars.'],
-    afterTeo1: ['Prof. Varga: If you two are finished.', 'Prof. Varga: A boy in town says a flying sock stole his kite. Start with him. Thistledown is north of campus.'],
+    campusBlock: ['Ren: I should go to the lab first. Varga\'s messages are getting shorter.'],
+    starterPicked: ['Prof. Varga: Take these specimen jars. A tired one will usually climb into a jar by itself, because they like the smell of the broth.', 'You got 5 specimen jars.'],
+    afterTeo1: ['Prof. Varga: If you two are quite finished.', 'Prof. Varga: Start in town, north of campus. A boy called Pip says a flying sock took his kite. I\'d like to know what he saw.'],
     ending: [
-      'The lanterns go out one by one as the moths drift off down the hill.',
-      'Ren: Twelve.',
+      'One by one the lanterns go out as the moths drift off down the hill.',
+      'Ren: That\'s all twelve.',
       'The next morning, Room 214.',
       'Teo: Twelve? I\'ve got eleven. Twelve if you count the one that bit me.',
-      'Prof. Varga: I read your log. It\'s good work, which is the worst part.',
-      'Prof. Varga: I\'m reporting it. As a discovery. Your name goes second.',
-      'Ren: Second?',
-      'Prof. Varga: Mine goes first. I\'m the one who has to explain the window.',
-      'Prof. Varga: One more thing. You loaded twelve wells. The plate has twenty-four.',
+      'Prof. Varga: I read your log last night. It\'s careful work, which almost makes up for the window.',
+      'Prof. Varga: I\'m reporting it to the review board as a discovery. Your name goes on it, second.',
+      'Ren: Why second?',
+      'Prof. Varga: Because I\'m the one who has to explain the window.',
+      'Prof. Varga: One more thing. You loaded twelve wells, and the plate has twenty-four.',
       'Prof. Varga: All twenty-four are empty.',
     ],
-    teoHeals: ['Teo: Your lot look wrecked. Here, I brought broth.', 'Ren\'s team is fully healed.', 'Teo: I want a fair fight. Then I want to win it.'],
-    blackout: ['Ren hurries his team back to the lab. They are fine, just tired.', 'The run is over. Whoever beat them will still be out there next time.'],
+    teoHeals: ['Teo: Your lot look worn out. Here, I brought some broth.', 'Ren\'s team is fully healed.', 'Teo: I want a fair fight. And then I want to win it.'],
+    blackout: ['Ren gets his team back to the lab. They are fine, just tired.', 'The run is over. Whoever beat them will still be out there next time.'],
     practiceLoss: ['That one is lost. Nobody is hurt, and the team gets a rest.'],
   };
 

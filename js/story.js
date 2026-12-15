@@ -347,7 +347,7 @@
     const before = s.coins + s.bag.jar + s.bag.bun + s.bag.broth;
     await Dialog.talk(lines);
     if (s.coins + s.bag.jar + s.bag.bun + s.bag.broth > before) WK.Sound.play('item');
-    if (f.npc.id === 'varga' && labHeal(s)) await Dialog.say('Prof. Varga', ['Let me look at them. Fine. Rested, fed, back to full health.']);
+    if (f.npc.id === 'varga' && labHeal(s)) await Dialog.say('Prof. Varga', ['Let me have a look at them. They\'re fine, just tired and hungry. I\'ve fed them, and they\'re back to full health.']);
     if (!Array.isArray(said) && said.then) await then(said.then);
     Play.refreshFolk(s);
     WK.Game.save(true);

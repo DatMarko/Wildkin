@@ -13,14 +13,19 @@ accidents with believable habits.
 
 ## Voice
 
-- **Short lines.** A dialog box holds two short sentences. Most lines are one.
+- **People talk like people.** Whole sentences, contractions, the odd "so" or "anyway".
+  Nobody speaks in two-word fragments for rhythm.
+- **Talk to Ren.** People react to him, ask him things and answer what he asks.
+- **Give the player something.** Most lines carry a fact, a hint or a reason to go somewhere.
+  Trainers say something useful after a battle: a type that works, a recipe, a camp, a time of day.
+  Every hint has to be true in the game.
+- **One joke at most** per conversation, and only one that the character would make.
+  No punchline after every line, and no callback gag on the third visit.
 - **Plain words.** Say "the oven", not "the warm heart of the bakery".
-- **Specific beats general.** "She ate the croissants. All of them." beats "She caused chaos."
+- **Specific beats general.** "It ate a whole tray of croissants" beats "it caused chaos".
 - **Subtext over statement.** People do not announce their feelings or the theme.
-  Jules does not say "you shut people out". Jules says "You owe me nine coffees. I'm keeping count."
-- **Humour comes from character,** not from jokes bolted on. Teo keeps score. Marta complains while feeding you.
-- **No speeches.** If a line runs past two sentences, split it or cut it.
-- **Scenes end when the point lands.** No closing moral, no "and that is what really matters".
+- **No speeches.** A dialog box holds two sentences at most.
+- **Scenes end when the point lands.** No closing moral.
 
 ## Each character sounds different
 
