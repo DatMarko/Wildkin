@@ -27,7 +27,7 @@
       'Ren\'s bed in Ashcombe Hall lets you sleep until morning, evening or night, and heals the team.',
     ]],
     ['Duels', [
-      'Other students and locals want to battle. If one of them sees you, they walk over and the duel starts. You cannot run from a duel. Winning pays coins and gives extra XP.',
+      'Other students and locals want to battle. If one of them sees you, they walk over and the duel starts. You cannot run from a duel. Winning pays coins and gives extra XP. Win without any of your creatures being knocked out and the whole team gets bonus XP. Play stats counts your clean wins.',
       'Before a duel starts, the trainer tells you which types they use, so you can put the right creature first.',
       'Teo, the other first-year in your lab, will challenge you three times. Each time his team is stronger.',
       'A few experienced trainers stand off the main path. They never call you over, they are much tougher than the people around them, and they pay you in items if you beat them. They are optional.',
@@ -39,9 +39,11 @@
     ['Battles', [
       'Fight picks one of up to four moves. Bag uses a jar or food. Team swaps who is fighting. Run tries to escape from wild creatures.',
       'Moves marked ▲ are strong against the foe, and ▼ are weak. Creatures earn XP, gain levels and learn new moves.',
+      'Moves do different jobs, shown under each name. An attack shows its type. Guard up makes your creature harder to hurt, and Weaken makes the foe hit softer. Each starter begins with one of each, so against a foe that has the upper hand, guarding or weakening first can turn the fight.',
+      'A new attack replaces your weakest attack, and a new support move replaces your oldest support move, so your creature keeps a mix.',
       'Swapping creatures uses your turn, so the foe gets a free hit on the one coming in.',
-      'The creatures that fought get full XP. The rest of the team, if they are awake, get half, so nobody falls far behind.',
-      'If your whole team is knocked out, Ren hurries back to the last place he rested and drops half his coins on the way. Prof. Varga in Room 214 will also heal your team for free whenever you talk to her.',
+      'The creatures that fought get full XP. The rest of the team gets half, even if they were knocked out, so nobody falls far behind.',
+      'If your whole team is knocked out, Ren hurries back to the last place he rested and the team is healed. You lose nothing, and you can try the fight again. Prof. Varga in Room 214 will also heal your team for free whenever you talk to her.',
     ]],
     ['Growing up', [
       'Every kind of creature grows up in stages, just as the animal it comes from would. When a creature reaches the right level, it grows into its next stage at the end of the battle.',

@@ -98,13 +98,13 @@ test('the first duels are fair: one creature each, no higher than the starter, a
   }
 });
 
-test('later Teo duels lead with the type that beats Ren\'s starter, already grown', () => {
+test('later Teo duels lead with the type that beats Ren\'s starter, grown by the third', () => {
   for (const id of D.WORLD.starters) {
     for (const stage of [2, 3]) {
       const lead = People.teoTeam(stage, id).slice(-1)[0];
       const sp = D.SPECIES_BY_ID[lead[0]];
       assert.equal(D.effectiveness(sp.type, D.SPECIES_BY_ID[id].type), 2, `stage ${stage} counters ${id}`);
-      assert.equal(sp.stage, 2, `${sp.id} is a grown form`);
+      assert.equal(sp.stage, stage === 3 ? 2 : 1, `${sp.id} has the form that fits stage ${stage}`);
     }
   }
 });
@@ -166,4 +166,65 @@ test('a creature added as data with no body plan still gets drawn, as a plain gr
   for (let i = 3; i < pic.data.length; i += 4) if (pic.data[i] > 0) filled++;
   assert.ok(filled > 64 * 64 * 0.08, 'the shape is big enough to see');
   assert.equal(Bodies.PLANS.FALLBACK, undefined, 'it is not mistaken for a real creature');
+});
+
+test('a knocked-out creature still learns from watching, but levelling up does not wake it', () => {
+  const m = Rules.makeMon('embit', 5, 'ko');
+  m.hp = 0;
+  const events = Rules.addXp(m, 500);
+  assert.ok(m.lv > 5 && events.some((e) => e.type === 'level'), 'it grew');
+  assert.equal(m.hp, 0, 'it is still out of the fight');
+  const awake = Rules.makeMon('embit', 5, 'up'), full = Rules.maxHp(awake);
+  Rules.addXp(awake, 500);
+  assert.ok(awake.hp > full, 'an awake one gains the new HP');
+});
+
+test('until Ren can have a second creature, trainers bring one creature, close to his starter\'s level', () => {
+  for (const tid of ['priya', 'sam', 'ollie', 'hal', 'gwen', 'rosa']) {
+    const t = People.TRAINERS.find((x) => x.id === tid);
+    assert.equal(t.team.length, 1, tid + ' sends one creature');
+    assert.ok(t.team[0][1] <= D.WORLD.starterLevel + 1, tid + ' is close to the starter\'s level');
+  }
+});
+
+test('each starter begins with an attack, a guard move and a weaken move, and keeps support moves as it grows', () => {
+  for (const id of D.WORLD.starters) {
+    const kinds = (m) => m.moves.map((x) => D.MOVES[x].kind);
+    const m = Rules.makeMon(id, D.WORLD.starterLevel, 's');
+    assert.ok(kinds(m).includes('hit') && kinds(m).includes('buff') && kinds(m).includes('weaken'), id + ' has moves that do different jobs');
+    Rules.addXp(m, 60000);
+    assert.ok(m.lv >= 30, id + ' grew');
+    assert.ok(kinds(m).some((k) => k !== 'hit'), id + ' still has a support move at ' + m.lv);
+    assert.ok(kinds(m).filter((k) => k === 'hit').length >= 2, id + ' has attacks at ' + m.lv);
+  }
+});
+
+test('a new attack replaces the weakest attack, and a new support move the oldest support move', () => {
+  const moves = ['nudge', 'flick', 'curl', 'hiss'];
+  assert.equal(Rules.takeMove(moves, 'sunburst'), 'nudge');
+  assert.equal(Rules.takeMove(moves, 'glow'), 'curl');
+  assert.deepEqual(moves, ['sunburst', 'flick', 'glow', 'hiss']);
+  assert.equal(Rules.takeMove(moves, 'flick'), null, 'a known move is not learned twice');
+});
+
+test('weakening lowers the other side\'s stage down to the floor, and a weakened foe hits softer', () => {
+  const st = { atk: 0, def: 0 };
+  let n = 0;
+  for (let i = 0; i < 20 && Rules.lowerStage(st, 'atk'); i++) n++;
+  assert.ok(n > 0 && n < 20 && st.atk < 0);
+  assert.equal(Rules.lowerStage(st, 'atk'), false);
+  const a = Rules.makeMon('thistlehog', 5, 'a'), d = Rules.makeMon('frillet', 5, 'd');
+  const steady = () => 0.5;
+  const full = Rules.damage(a, d, 'leaf', 0, 0, steady).dmg, weak = Rules.damage(a, d, 'leaf', -2, 0, steady).dmg;
+  assert.ok(weak < full, `weakened ${weak} < ${full}`);
+});
+
+test('a clean duel win pays bonus XP by the beaten team\'s levels, and Play stats counts it', () => {
+  const foes = [Rules.makeMon('thistlehog', 5, 'x'), Rules.makeMon('pebblit', 6, 'y')];
+  assert.equal(Rules.cleanBonus(foes), 33);
+  const Stats = require('../js/stats.js');
+  const st = Stats.fresh();
+  Stats.recordClean(st);
+  assert.equal(Stats.load(JSON.parse(JSON.stringify(Stats.serialize(st)))).battles.clean, 1);
+  assert.equal(Stats.load({ battles: { won: 3 } }).battles.clean, 0, 'an older save starts at zero');
 });

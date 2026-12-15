@@ -106,7 +106,7 @@ test('every move is well formed', () => {
     assert.ok(D.TYPES[mv.type], id + ' type');
     if (mv.kind === 'hit') assert.ok(mv.power > 0 && mv.acc > 0 && mv.acc <= 100, id);
     else if (mv.kind === 'heal') assert.ok(mv.amount > 0 && mv.amount <= 1, id);
-    else if (mv.kind === 'buff') assert.ok(mv.stat === 'atk' || mv.stat === 'def', id);
+    else if (mv.kind === 'buff' || mv.kind === 'weaken') assert.ok(mv.stat === 'atk' || mv.stat === 'def', id);
     else assert.fail(id + ' has an unknown kind');
   }
 });

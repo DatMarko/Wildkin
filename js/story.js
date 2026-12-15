@@ -59,14 +59,14 @@
     const out = await WK.Battle.run(s, foes, Object.assign({ zone: s.map }, opts));
     WK.Game.scene = 'world';
     WK.Stats.recordBattle(s.stats, out.result);
-    let lost = 0;
-    if (out.result === 'lost') { lost = World.blackout(s); Play.place(s); }
+    if (out.clean) WK.Stats.recordClean(s.stats);
+    if (out.result === 'lost') { World.blackout(s); Play.place(s); }
     s.grace = 4;
     UI.show(UI.el.hud, true); UI.show(UI.el.pad, UI.isTouch);
     WK.Game.updateHud();
     await animate(0.35, (k) => { fx.fade = 1 - k; });
     fx.fade = 0;
-    if (out.result === 'lost') await Dialog.say('', [People.SCENES.blackout[0], lost > 0 ? 'Ren dropped ' + lost + ' coins on the way.' : 'He had no coins to drop.']);
+    if (out.result === 'lost') await Dialog.say('', People.SCENES.blackout);
     if (out.caught && out.isNew) await showEntry(out.caught);
     await WK.Evolve.checkTeam(s);
     Play.refreshFolk(s);
@@ -172,6 +172,10 @@
     const s = G(), stage = teoStage(s), lines = People.TEO_LINES[stage];
     await spot(f);
     await Dialog.talk(lines.hello);
+    if (stage !== 'teo1' && s.party.some((m) => m.hp < Rules.maxHp(m))) {
+      World.restTeam(s);
+      await Dialog.talk(People.SCENES.teoHeals);
+    }
     const rows = People.teoTeam(+stage.slice(3), starterOf(s));
     await Dialog.say('', [typeHint('Teo', rows)]);
     const out = await battle(trainerTeam(s, rows), duelOpts(s, 'Teo'));

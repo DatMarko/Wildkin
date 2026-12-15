@@ -9,6 +9,7 @@
   const MAX_CACHE = 400;
   const cache = new Map();
 
+  const NONE = Object.freeze({});
   function keep(key, make) {
     if (cache.has(key)) return cache.get(key);
     if (cache.size >= MAX_CACHE) cache.clear();
@@ -113,18 +114,28 @@
   function lookKey(look) { return [look.skin, look.hair, look.shirt, look.pants, look.kind, look.cap, look.long, look.glasses, look.beard, look.apron].join('|'); }
 
   /** A person's picture, 16 x 22. Feet sit on the bottom row. */
+  /* Drawn every frame, so the pictures are found by object and number, not by building a key string. */
+  const byLook = new WeakMap(), byCreature = new Map();
   function person(look, dir, frame) {
     check(look && typeof look.skin === 'string', 'person needs a look');
     check(dir >= 0 && dir <= 3 && frame >= 0 && frame <= 3, 'person frame out of range');
-    return keep('p' + lookKey(look) + dir + frame, () => paintGrid(personGrid(look, dir, frame), (k) => colourOf(look, k)));
+    let set = byLook.get(look);
+    if (!set) { set = new Array(16).fill(null); byLook.set(look, set); }
+    const i = dir * 4 + frame;
+    if (!set[i]) set[i] = keep('p' + lookKey(look) + dir + frame, () => paintGrid(personGrid(look, dir, frame), (k) => colourOf(look, k)));
+    return set[i];
   }
 
   /* ---------- creatures ---------- */
   /** A creature at a pixel size, painted from its body plan in bodies.js. Battle pictures are 64 pixels. */
   function creature(id, size, opt) {
-    const o = opt || {};
+    const o = opt || NONE;
     check(size >= 8 && size <= 128, 'creature size out of range');
-    return keep('m' + id + size + (o.flip ? 'f' : '') + (o.shadow ? 's' : ''), () => paintBody(id, size, o));
+    let set = byCreature.get(id);
+    if (!set) { set = new Map(); byCreature.set(id, set); }
+    const k = size * 4 + (o.flip ? 2 : 0) + (o.shadow ? 1 : 0);
+    if (!set.has(k)) set.set(k, keep('m' + id + size + (o.flip ? 'f' : '') + (o.shadow ? 's' : ''), () => paintBody(id, size, o)));
+    return set.get(k);
   }
 
   function paintBody(id, size, o) {

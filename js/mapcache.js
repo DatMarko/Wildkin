@@ -103,15 +103,18 @@
 
   /** The picture for a map, painted if needed. key changes when Ren changes the map. */
   function get(world, m, state) {
+    for (let i = 0; i < cache.length; i++) {   // nothing cleared since last time: the picture still holds
+      if (cache[i].id === m.id && cache[i].size === state.cleared.size && cache[i].state === state) return cache[i].pic;
+    }
     const key = clearedKey(m.id, state);
     for (let i = 0; i < cache.length; i++) {
       if (cache[i].id !== m.id) continue;
-      if (cache[i].key === key) return cache[i].pic;
+      if (cache[i].key === key) { cache[i].size = state.cleared.size; cache[i].state = state; return cache[i].pic; }
       cache.splice(i, 1);
       break;
     }
     const pic = paintMap(world, m, state);
-    cache.unshift({ id: m.id, key, pic });
+    cache.unshift({ id: m.id, key, pic, size: state.cleared.size, state });
     if (cache.length > KEEP) cache.length = KEEP;
     return pic;
   }

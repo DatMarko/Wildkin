@@ -8,15 +8,19 @@
   const MAX_ACTORS = 64;
   const GRASS_FRONT = 7;          // pixels of tall grass drawn in front of feet
   const glow = { lamp: null, dark: new Map() };
+  const FLIP = Object.freeze({ flip: true }), NOFLIP = Object.freeze({ flip: false });
 
-  /** Camera: the top-left buffer pixel of the view, centred on a point and kept inside the map. */
-  function camera(pic, cx, cy) {
-    const mw = pic.w * T, mh = pic.h * T;
-    let x = Math.round(cx - V.bw / 2), y = Math.round(cy - V.bh / 2);
-    x = mw <= V.bw ? -Math.floor((V.bw - mw) / 2) : Math.max(0, Math.min(mw - V.bw, x));
-    y = mh <= V.bh ? -Math.floor((V.bh - mh) / 2) : Math.max(0, Math.min(mh - V.bh, y));
-    return { x, y };
+  /** Camera: the top-left buffer pixel of the view, centred on a point and kept inside the map.
+      Always whole pixels. out: an object to fill instead of making a new one. */
+  function camera(pic, cx, cy, out) {
+    const mw = pic.w * T, mh = pic.h * T, cam = out || { x: 0, y: 0 };
+    const x = Math.floor(cx) - (V.bw >> 1), y = Math.floor(cy) - (V.bh >> 1);
+    cam.x = mw <= V.bw ? -((V.bw - mw) >> 1) : Math.max(0, Math.min(mw - V.bw, x));
+    cam.y = mh <= V.bh ? -((V.bh - mh) >> 1) : Math.max(0, Math.min(mh - V.bh, y));
+    return cam;
   }
+  const CAM = { x: 0, y: 0 }, LIGHT = { dark: 0, warm: 0 };
+  const LIST = [];
 
   function blit(b, img, cam) {
     const sx = Math.max(0, cam.x), sy = Math.max(0, cam.y);
@@ -63,7 +67,7 @@
     b.globalAlpha = a.alpha === undefined ? 1 : a.alpha;
     if (a.kind === 'beast') {
       const s = a.size || 24, bob = Math.round(Math.sin(V.time * 3 + a.x) * 1);
-      b.drawImage(Spr.creature(a.sp, s, { flip: a.dir === 2 }), px + T / 2 - s / 2, feet - s + 2 + bob);
+      b.drawImage(Spr.creature(a.sp, s, a.dir === 2 ? FLIP : NOFLIP), px + T / 2 - s / 2, feet - s + 2 + bob);
     } else {
       b.drawImage(Spr.person(a.look, a.dir, a.frame || 0), px, feet - Spr.PH);
     }
@@ -99,7 +103,7 @@
       return;
     }
     if (map.room) return;
-    const L = World.lighting(s.clock);
+    const L = World.lighting(s.clock, LIGHT);
     if (L.warm > 0.01) { b.globalAlpha = L.warm * 0.6; b.fillStyle = '#ff9040'; b.fillRect(0, 0, V.bw, V.bh); }
     if (L.dark > 0.01) { b.globalAlpha = L.dark; b.fillStyle = '#10143a'; b.fillRect(0, 0, V.bw, V.bh); }
     b.globalAlpha = 1;
@@ -126,19 +130,32 @@
     const b = V.b, map = World.mapOf(scene.world, scene.map), s = scene.state;
     check(scene.actors.length <= MAX_ACTORS, 'too many actors to draw');
     const pic = WK.MapCache.get(scene.world, map, s);
-    const p = scene.player, cam = camera(pic, p.x * T + T / 2, p.y * T + T / 2 - 4);
+    const p = scene.player;
+    // the camera follows Ren's sprite pixel, so Ren stays still on screen and only the world scrolls
+    const cam = camera(pic, Math.round(p.x * T) + T / 2, Math.round(p.y * T) + T / 2 - 4, CAM);
     b.fillStyle = '#000'; b.fillRect(0, 0, V.bw, V.bh);
     blit(b, Math.floor(V.time * 1.6) % 2 ? pic.ground2 : pic.ground, cam);
     things(b, scene.things, cam);
-    const list = scene.actors.slice();
-    if (!p.hidden) list.push(p);
-    list.sort((u, w) => u.y - w.y);
-    for (let i = 0; i < list.length; i++) drawActor(b, list[i], cam, pic);
+    depthOrder(scene.actors, p.hidden ? null : p);
+    for (let i = 0; i < LIST.length; i++) drawActor(b, LIST[i], cam, pic);
     rustle(b, scene.rustle, cam);
     blit(b, pic.over, cam);
     light(b, s, pic, cam, map, p);
     if (scene.fade > 0) { b.globalAlpha = Math.min(1, scene.fade); b.fillStyle = '#000'; b.fillRect(0, 0, V.bw, V.bh); b.globalAlpha = 1; }
     R.present();
+  }
+
+  /** Actors back to front by y, into LIST, with no new arrays (insertion sort; there are few). */
+  function depthOrder(actors, player) {
+    LIST.length = 0;
+    const n = actors.length + (player ? 1 : 0);
+    for (let i = 0; i < n && i <= MAX_ACTORS; i++) {
+      const a = i < actors.length ? actors[i] : player;
+      let j = LIST.length;
+      LIST.push(a);
+      for (let k = 0; k < MAX_ACTORS && j > 0 && LIST[j - 1].y > a.y; k++, j--) LIST[j] = LIST[j - 1];
+      LIST[j] = a;
+    }
   }
 
   function things(b, list, cam) {

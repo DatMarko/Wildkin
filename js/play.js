@@ -5,16 +5,21 @@
   'use strict';
   const D = WK.Data, Rules = WK.Rules, World = WK.World, People = WK.People, Journal = WK.Journal, UI = WK.UI, Dialog = WK.Dialog;
   const check = WK.Check.check;
-  const WALK = 0.22, RUN = 0.12;         // seconds per tile
+  /* Seconds per tile. A walk moves exactly 1 pixel per frame at 60 frames a second and a run 2,
+     so the scrolling steps are all the same size. Uneven 1 and 2 pixel steps read as a stutter. */
+  const WALK = 16 / 60, RUN = 8 / 60;
+  const DONE = 1 - 1e-6;                 // a move this close to the end has arrived (rounding)
   const TURN = 0.07;                     // a tap turns Ren without moving him
   const MINUTES_PER_SECOND = 1.6;        // a full day in fifteen minutes of walking
-  const SAVE_EVERY_STEPS = 30;
+  const SAVE_EVERY_STEPS = 30;          // a save is due this often, and runs once Ren stops walking
+  const SAVE_LATEST_STEPS = 120;        // ...or after this many more steps if he never stops
   const GRASS = ',;"';
   const MAX_FOLK = 48;
   const P = { x: 0, y: 0, fx: 0, fy: 0, dir: 0, moving: false, mt: 0, tx: 0, ty: 0, steps: 0, hop: 0, jump: false, run: false, turnT: 0 };
   const folk = [];
   const input = { held: [], bumpT: 0, busy: false, zone: '', phase: '', shift: false, runToggle: false };
   const rustle = { x: 0, y: 0, t: 0, max: 0.28 };
+  const save = { due: false, wait: 0 };
   let world = null;
 
   function init(w) { world = w; }
@@ -141,16 +146,30 @@
     if (rustle.t > 0) rustle.t -= dt;
     if (!input.busy && !Dialog.open) tickClock(s, dt);
     if (!P.moving) { if (!input.busy && !Dialog.open) tryStep(s); return; }
-    const span = P.jump ? 0.36 : P.run ? RUN : WALK;
-    P.mt = Math.min(1, P.mt + dt / span);
-    P.fx = P.x + (P.tx - P.x) * P.mt; P.fy = P.y + (P.ty - P.y) * P.mt;
-    P.hop = P.jump ? Math.round(Math.sin(P.mt * Math.PI) * 8) : 0;
-    if (P.mt < 1) return;
+    const span = spanOf();
+    P.mt += dt / span;
+    if (P.mt < DONE) { lerp(); return; }
+    const spare = Math.min(span, (P.mt - 1) * span);   // time past the tile, carried into the next step
     P.moving = false; P.jump = false; P.hop = 0;
     P.x = P.tx; P.y = P.ty; P.fx = P.x; P.fy = P.y;
     s.x = P.x; s.y = P.y; s.dir = P.dir;
     arrive(s);
     if (!P.moving && !input.busy && !Dialog.open) tryStep(s, true);
+    if (P.moving && !P.jump) { P.mt = Math.min(0.5, Math.max(0, spare) / spanOf()); lerp(); }
+    if (!P.moving) flushSave();
+  }
+
+  function spanOf() { return P.jump ? 0.36 : P.run ? RUN : WALK; }
+  function lerp() {
+    P.fx = P.x + (P.tx - P.x) * P.mt; P.fy = P.y + (P.ty - P.y) * P.mt;
+    P.hop = P.jump ? Math.round(Math.sin(P.mt * Math.PI) * 8) : 0;
+  }
+
+  /** Saving takes a few milliseconds, so it waits until Ren stands still, where a skipped frame cannot be seen. */
+  function flushSave(force) {
+    if (!save.due || (!force && P.moving && save.wait < SAVE_LATEST_STEPS)) return;
+    save.due = false; save.wait = 0;
+    WK.Game.save(true);
   }
 
   function arrive(s) {
@@ -161,7 +180,8 @@
     const cache = Journal.cacheAt(s, s.map, P.x, P.y);
     if (cache) { clearHeld(); WK.Story.findCache(cache); return; }
     if (spotted(s)) return;
-    if (s.steps % SAVE_EVERY_STEPS === 0) WK.Game.save(true);
+    if (s.steps % SAVE_EVERY_STEPS === 0) save.due = true;
+    if (save.due) { save.wait += 1; flushSave(); }
     const key = s.map + '/' + t;
     if (s.grace > 0 && D.ENCOUNTERS[key]) s.grace -= 1;
     if (s.party.some((m) => m.hp > 0) && Rules.encounterCheck(key, s.grace || 0, Math.random)) { clearHeld(); WK.Story.wildEncounter(key); }
@@ -189,23 +209,35 @@
     return 0;
   }
 
-  function actor(f) {
-    const a = { kind: f.kind === 'beast' ? 'beast' : 'person', look: f.look, sp: f.sp, x: f.fx, y: f.fy, dir: f.dir, frame: f.frame || 0, mark: f.mark };
+  /* The frame's scene is built into the same objects every frame, so walking makes no garbage
+     for the collector to pause on. */
+  const POOL = [];
+  for (let i = 0; i < MAX_FOLK; i++) POOL.push({ kind: 'person', look: null, sp: null, x: 0, y: 0, dir: 0, frame: 0, mark: null, grass: false });
+  const SCENE = { world: null, state: null, map: '', actors: [], things: [], rustle,
+    player: { kind: 'person', look: null, x: 0, y: 0, dir: 0, frame: 0, hop: 0, grass: false, hidden: false } };
+  const thingsKey = { map: '', caches: -1, lore: -1, boulders: null };
+
+  function fill(a, f, s) {
+    a.kind = f.kind === 'beast' ? 'beast' : 'person'; a.look = f.look; a.sp = f.sp;
+    a.x = f.fx; a.y = f.fy; a.dir = f.dir; a.frame = f.frame || 0; a.mark = f.mark;
+    const ft = World.tileAt(world, s, s.map, f.x, f.y);
+    a.grass = ft === ',' || ft === ';';
     return a;
   }
 
   /** Everything View.draw needs for one frame. */
   function scene(s) {
-    const tile = World.tileAt(world, s, s.map, Math.round(P.fx), Math.round(P.fy));
-    const player = { kind: 'person', look: People.LOOK.ren, x: P.fx, y: P.fy, dir: P.dir, frame: playerFrame(), hop: P.hop, grass: tile === ',' || tile === ';' };
-    const actors = [];
-    for (let i = 0; i < folk.length; i++) {
-      const a = actor(folk[i]);
-      const ft = World.tileAt(world, s, s.map, folk[i].x, folk[i].y);
-      a.grass = ft === ',' || ft === ';';
-      actors.push(a);
+    const tile = World.tileAt(world, s, s.map, Math.round(P.fx), Math.round(P.fy)), p = SCENE.player;
+    p.look = People.LOOK.ren; p.x = P.fx; p.y = P.fy; p.dir = P.dir; p.frame = playerFrame(); p.hop = P.hop; p.grass = tile === ',' || tile === ';';
+    SCENE.actors.length = 0;
+    for (let i = 0; i < folk.length && i < MAX_FOLK; i++) SCENE.actors.push(fill(POOL[i], folk[i], s));
+    SCENE.world = world; SCENE.state = s; SCENE.map = s.map;
+    const bs = World.boulders(World.mapOf(world, s.map), s);
+    if (thingsKey.map !== s.map || thingsKey.caches !== s.caches.size || thingsKey.lore !== s.lore.size || thingsKey.boulders !== bs) {
+      thingsKey.map = s.map; thingsKey.caches = s.caches.size; thingsKey.lore = s.lore.size; thingsKey.boulders = bs;
+      SCENE.things = things(s);
     }
-    return { world, state: s, map: s.map, player, actors, things: things(s), rustle };
+    return SCENE;
   }
 
   function things(s) {

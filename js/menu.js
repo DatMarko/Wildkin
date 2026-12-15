@@ -207,7 +207,7 @@
       ['Sessions', st.sessions], ['Days played', st.daysPlayed],
       ['Average session', Stats.duration(st.sessions ? st.totalSec / st.sessions : 0)], ['Logged', D.kindsLogged(G().caught) + '/' + D.KINDS.length]]);
     sect(body, 'Battles');
-    statRows(body, [['Caught', b.caught], ['Won', b.won], ['Ran away', b.ran], ['Lost', b.lost]]);
+    statRows(body, [['Caught', b.caught], ['Won', b.won], ['Clean wins', b.clean], ['Ran away', b.ran], ['Lost', b.lost]]);
     sect(body, 'Time in each area');
     const areas = Stats.areasByTime(st), list = node('div', 'statlist');
     for (let i = 0; i < areas.length; i++) {

@@ -224,25 +224,25 @@
     T('sam', 'Sam', L('#f0c49a', '#c0a060', '#e04a6a', '#2a2a3a'), ['campus', 23, 26, 1], 4, [['embit', 4]],
       ['Sam: I found this one asleep on my radiator. Now it\'s my running partner. Fight?'],
       ['Sam: It\'s fine. It doesn\'t like running anyway.'], ['Sam: It sits on my shoulder while I run. Keeps my neck warm.']),
-    T('ollie', 'Ollie', L('#8d5a3b', '#1a1210', '#4a7ad0', '#d0c090', { kind: 'kid' }), ['town', 10, 31, 2], 3, [['embit', 4], ['mossling', 5]],
+    T('ollie', 'Ollie', L('#8d5a3b', '#1a1210', '#4a7ad0', '#d0c090', { kind: 'kid' }), ['town', 10, 31, 2], 3, [['embit', 5]],
       ['Ollie: My big sister says these are illegal. Battle me before she gets home.'],
       ['Ollie: Don\'t tell my sister.'], ['Ollie: My sister\'s got one too now. Hers is bigger.']),
-    T('hal', 'Hal', L('#e0b090', '#9a9a9a', '#6a7a4a', '#5a4a3a', { cap: '#5a6a3a' }), ['meadow', 22, 38, 1], 2, [['thistlehog', 6], ['mossling', 6]],
+    T('hal', 'Hal', L('#e0b090', '#9a9a9a', '#6a7a4a', '#5a4a3a', { cap: '#5a6a3a' }), ['meadow', 22, 38, 1], 2, [['thistlehog', 5]],
       ['Hal: Thirty years birdwatching. Now this. Do you know how annoying this is for my records?'],
       ['Hal: Well. That\'s going in the notebook too.'], ['Hal: I\'ve started a separate notebook for yours.']),
-    T('gwen', 'Gwen', L('#d4a07a', '#a03a2a', '#d07a2a', '#3a4a5a'), ['meadow', 16, 30, 2], 2, [['pebblit', 7], ['pebblit', 7]],
-      ['Gwen: Found these two in my boots this morning. Both boots. Battle?'],
-      ['Gwen: They\'re heavier than they look. So are my boots now.'], ['Gwen: I hike in sandals now.']),
-    T('rosa', 'Rosa', L('#b57a52', '#2a1a1a', '#f0d040', '#d04a6a', { kind: 'kid' }), ['meadow', 23, 24, 1], 3, [['frillet', 6], ['embit', 7]],
-      ['Rosa: I named mine Kevin and Other Kevin. Ready?'],
-      ['Rosa: Kevin did his best.'], ['Rosa: Other Kevin is the favourite. Don\'t tell Kevin.']),
-    T('dev', 'Dev', L('#c98f62', '#2a2020', '#5a5ab0', '#3a3a3a', { glasses: true }), ['meadow', 15, 13, 2], 2, [['mossling', 7], ['thistlehog', 8]],
+    T('gwen', 'Gwen', L('#d4a07a', '#a03a2a', '#d07a2a', '#3a4a5a'), ['meadow', 16, 30, 2], 2, [['pebblit', 6]],
+      ['Gwen: Found this one in my boot this morning. Battle?'],
+      ['Gwen: It\'s heavier than it looks. So is my boot now.'], ['Gwen: I hike in sandals now.']),
+    T('rosa', 'Rosa', L('#b57a52', '#2a1a1a', '#f0d040', '#d04a6a', { kind: 'kid' }), ['meadow', 23, 24, 1], 3, [['frillet', 6]],
+      ['Rosa: I named mine Kevin. Ready?'],
+      ['Rosa: Kevin did his best.'], ['Rosa: Kevin sleeps in my lunchbox. Mum doesn\'t know.']),
+    T('dev', 'Dev', L('#c98f62', '#2a2020', '#5a5ab0', '#3a3a3a', { glasses: true }), ['meadow', 15, 13, 2], 2, [['mossling', 6], ['thistlehog', 7]],
       ['Dev: Biology second year. I have questions about your methods, and also I want to fight.'],
       ['Dev: My questions still stand.'], ['Dev: Was the medium agar-based? You don\'t have to answer. I\'ll guess.']),
-    T('ines', 'Ines', L('#e8c0a0', '#5a3a2a', '#3a8a8a', '#4a3a2a', { cap: '#c05a2a' }), ['grove', 28, 12, 1], 4, [['thistlehog', 11], ['mossling', 11]],
+    T('ines', 'Ines', L('#e8c0a0', '#5a3a2a', '#3a8a8a', '#4a3a2a', { cap: '#c05a2a' }), ['grove', 28, 12, 1], 4, [['thistlehog', 10], ['mossling', 10]],
       ['Ines: I came camping to get away from people. You are a person.'],
       ['Ines: Still a person.'], ['Ines: The prickly one sleeps in my boot. I\'ve stopped fighting it.']),
-    T('lowe', 'Dr. Lowe', L('#f2c8a8', '#d0d0d0', '#8a6a4a', '#4a4a4a', { glasses: true, beard: true }), ['grove', 8, 26, 2], 3, [['mossling', 12], ['embit', 11]],
+    T('lowe', 'Dr. Lowe', L('#f2c8a8', '#d0d0d0', '#8a6a4a', '#4a4a4a', { glasses: true, beard: true }), ['grove', 8, 26, 2], 3, [['mossling', 11], ['embit', 10]],
       ['Dr. Lowe: Botany department. That moss is photosynthesising while it walks. I want a closer look.'],
       ['Dr. Lowe: Fascinating. Ow.'], ['Dr. Lowe: I\'d like a sample. Not now. When it\'s asleep.']),
     T('fen', 'Fen', L('#d9a070', '#4a3a2a', '#4a6a3a', '#3a4a6a', { cap: '#3a5a3a' }), ['millbrook', 10, 27, 2], 2, [['frillet', 12], ['reedfin', 13]],
@@ -294,14 +294,14 @@
   for (let i = 0; i < VETERANS.length; i++) TRAINERS.push(VETERANS[i]);
 
   /* Teo's team grows. His first duel uses a creature that is even with Ren's starter; later ones lead with
-     the type that beats it, so Ren has a reason to bring a second type along. */
+     the type that beats it, so Ren has a reason to bring a second type along. By the third it has grown. */
   const EVEN = { embit: 'breezel', mossling: 'thistlehog', frillet: 'breezel' };
   const COUNTER = { embit: ['frillet', 'fennewt'], mossling: ['embit', 'cindrel'], frillet: ['mossling', 'lichenclaw'] };
   function teoTeam(stage, starter) {
     const counter = COUNTER[starter] || COUNTER.embit;
     if (stage === 1) return [[EVEN[starter] || 'breezel', 4]];
-    if (stage === 2) return [['pebblit', 12], ['breezel', 12], [counter[1], 14]];
-    return [['thornboar', 21], ['kitewing', 21], ['cairnox', 22], [counter[1], 23]];
+    if (stage === 2) return [['pebblit', 9], ['breezel', 9], [counter[0], 11]];
+    return [['thistlehog', 16], ['cobbleback', 17], ['cairnox', 17], [counter[1], 18]];
   }
 
   const TEO_LINES = {
@@ -316,17 +316,17 @@
   /* ---------- creatures met in story scenes ---------- */
   const night = (ph) => ph === 'night' || ph === 'evening';
   const BEASTS = [
-    { id: 'breezel', species: 'breezel', lv: 8, at: ['meadow', 30, 8, 0], flag: 'gotBreezel', when: () => true,
+    { id: 'breezel', species: 'breezel', lv: 5, at: ['meadow', 30, 8, 0], flag: 'gotBreezel', when: () => true,
       intro: ['A long, fluffy thing is wrapped round a kite string, rising and dropping on the wind.', 'It sees Ren. It does not let go of the string.'] },
-    { id: 'elderbark', species: 'elderbark', lv: 14, at: ['grove', 10, 19, 3], flag: 'gotElderbark', when: () => true,
+    { id: 'elderbark', species: 'elderbark', lv: 10, at: ['grove', 10, 19, 3], flag: 'gotElderbark', when: () => true,
       intro: ['Something the size of a pony stands under the old oak with its feet in the soil.', 'Its branches turn towards Ren, slowly. It is not going to move. He is.'] },
     { id: 'reedfin', species: 'reedfin', lv: 14, at: ['mill', 9, 1, 0], flag: 'gotReedfin', when: () => true,
       intro: ['A fish is sitting in the mill race, wedged against the wheel. It is holding a broom.', 'Its whiskers start twitching. It does not want to leave.'] },
-    { id: 'cairnox', species: 'cairnox', lv: 18, at: ['cave', 16, 5, 0], flag: 'gotCairnox', when: () => true,
+    { id: 'cairnox', species: 'cairnox', lv: 16, at: ['cave', 16, 5, 0], flag: 'gotCairnox', when: () => true,
       intro: ['What Ren took for a boulder breathes out. Lichen slides off its back.', 'It has been lying on the cave floor long enough to leave a dent.'] },
     { id: 'solune', species: 'solune', lv: 17, at: ['lakeshore', 36, 7, 1], flag: 'gotSolune', when: (s, ph) => ph === 'morning',
       intro: ['A fox with an orange mane is lying in the first sun on the point, eyes half shut.', 'It hears Ren, gets up, and decides whether he is worth running from.'] },
-    { id: 'lumoth', species: 'lumoth', lv: 24, at: ['hill', 12, 7, 0], flag: 'ending', when: (s, ph) => night(ph) && s.flags.has('teo3'),
+    { id: 'lumoth', species: 'lumoth', lv: 21, at: ['hill', 12, 7, 0], flag: 'ending', when: (s, ph) => night(ph) && s.flags.has('teo3'),
       intro: ['Every lantern on the hill is lit. Moths circle each one.', 'In the middle, over the bench, is a moth as big as a cat, glowing.', 'Ren: The last one. The broth must have soaked down to where it was sleeping.', 'It drifts down to look at Ren. It is not scared. It is curious.'] },
   ];
 
@@ -423,7 +423,8 @@
       'Prof. Varga: One more thing. You loaded twelve wells. The plate has twenty-four.',
       'Prof. Varga: All twenty-four are empty.',
     ],
-    blackout: ['Ren hurries his team back to rest. His pockets feel lighter.'],
+    teoHeals: ['Teo: Your lot look wrecked. Here, I brought broth.', 'Ren\'s team is fully healed.', 'Teo: I want a fair fight. Then I want to win it.'],
+    blackout: ['Ren hurries his team back to rest. They are fine, just tired.', 'Whoever beat them will still be there for another try.'],
   };
 
   return { LOOK, NPCS, TRAINERS, teoTeam, TEO_LINES, BEASTS, SIGNS, THINGS, goal, hasType, SCENES };

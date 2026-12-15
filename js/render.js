@@ -5,7 +5,8 @@
   'use strict';
   const TILE = 16;
   const MIN_W = 240;          // the buffer is at least this many pixels wide...
-  const MIN_H = 160;          // ...and this many tall, so the view never gets cramped
+  const MIN_H = 160;
+  const MAX_PIXELS = 4200000;  // canvas size cap: every phone fits at full density          // ...and this many tall, so the view never gets cramped
   const V = { cv: null, ctx: null, W: 0, H: 0, dpr: 1, scale: 1, bw: MIN_W, bh: MIN_H, buf: null, b: null, time: 0 };
 
   function canvas(w, h) {
@@ -28,8 +29,11 @@
 
   /** Fit the buffer to the window: the biggest whole-number scale that still shows MIN_W x MIN_H. */
   function resize() {
-    V.dpr = Math.min(3, window.devicePixelRatio || 1);
     V.W = window.innerWidth; V.H = window.innerHeight;
+    // Full device resolution keeps pixels exact, but on big high-density screens the canvas gets
+    // huge and every frame costs more to copy. Above MAX_PIXELS the density is lowered to fit.
+    const dpr = Math.min(3, window.devicePixelRatio || 1), area = Math.max(1, V.W * V.H);
+    V.dpr = area * dpr * dpr > MAX_PIXELS ? Math.max(1, Math.sqrt(MAX_PIXELS / area)) : dpr;
     const dw = Math.round(V.W * V.dpr), dh = Math.round(V.H * V.dpr);
     V.scale = Math.max(1, Math.floor(Math.min(dw / MIN_W, dh / MIN_H)));
     V.bw = Math.ceil(dw / V.scale); V.bh = Math.ceil(dh / V.scale);

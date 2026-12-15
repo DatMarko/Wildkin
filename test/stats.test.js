@@ -36,7 +36,7 @@ test('playtime is counted per area, and a long pause cannot add hours', () => {
 test('battle results are counted and unknown results refused', () => {
   const st = Stats.fresh();
   Stats.recordBattle(st, 'caught'); Stats.recordBattle(st, 'caught'); Stats.recordBattle(st, 'ran');
-  assert.deepEqual(st.battles, { won: 0, lost: 0, caught: 2, ran: 1 });
+  assert.deepEqual(st.battles, { won: 0, lost: 0, caught: 2, ran: 1, clean: 0 });
   assert.throws(() => Stats.recordBattle(st, 'exploded'));
 });
 

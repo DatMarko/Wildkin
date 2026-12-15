@@ -17,7 +17,7 @@
 
   function fresh() {
     return { totalSec: 0, sessionSec: 0, sessions: 0, daysPlayed: 0, lastDay: '', areaSec: {},
-      battles: { won: 0, lost: 0, caught: 0, ran: 0 }, stops: [] };
+      battles: { won: 0, lost: 0, caught: 0, ran: 0, clean: 0 }, stops: [] };
   }
 
   const isDay = (d) => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d);
@@ -52,6 +52,13 @@
     check(isObject(st) && RESULTS.includes(result), 'unknown battle result: ' + result);
     st.battles[result] += 1;
     return st.battles[result];
+  }
+
+  /** A duel won with nobody on Ren's team knocked out. */
+  function recordClean(st) {
+    check(isObject(st) && isObject(st.battles), 'recordClean needs stats');
+    st.battles.clean += 1;
+    return st.battles.clean;
   }
 
   /** Remember where the current session is, so the last save marks where it stopped. */
@@ -89,7 +96,10 @@
       const keys = Object.keys(raw.areaSec).slice(0, MAX_AREAS);
       for (let i = 0; i < keys.length; i++) if (keys[i].length <= 40) st.areaSec[keys[i]] = secs(raw.areaSec[keys[i]]);
     }
-    if (isObject(raw.battles)) for (let i = 0; i < RESULTS.length; i++) st.battles[RESULTS[i]] = count(raw.battles[RESULTS[i]]);
+    if (isObject(raw.battles)) {
+      for (let i = 0; i < RESULTS.length; i++) st.battles[RESULTS[i]] = count(raw.battles[RESULTS[i]]);
+      st.battles.clean = count(raw.battles.clean);
+    }
     if (Array.isArray(raw.stops)) {
       const list = raw.stops.slice(-MAX_STOPS);
       for (let i = 0; i < list.length; i++) {
@@ -112,5 +122,5 @@
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
 
-  return { MAX_STOPS, MAX_STEP, fresh, startSession, tick, recordBattle, noteStop, areasByTime, duration, load, serialize, today };
+  return { MAX_STOPS, MAX_STEP, fresh, startSession, tick, recordBattle, recordClean, noteStop, areasByTime, duration, load, serialize, today };
 }));

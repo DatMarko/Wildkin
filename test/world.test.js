@@ -246,14 +246,14 @@ test('sleeping moves the clock forward, heals the team and only adds a day when 
   assert.throws(() => World.sleepUntil(s, 'afternoon'));
 });
 
-test('a field kit heals and becomes where Ren wakes up; losing costs half his coins', () => {
+test('a field kit heals and becomes where Ren wakes up; losing costs nothing', () => {
   const s = stateWith(['embit'], { coins: 151 });
   s.party[0].hp = 0;
   World.restAt(s, 'town', 19, 23, 3);
   assert.ok(s.party[0].hp > 0);
   s.party[0].hp = 0; s.map = 'quarry'; s.x = 5; s.y = 5;
-  assert.equal(World.blackout(s), 75);
-  assert.equal(s.coins, 76);
+  World.blackout(s);
+  assert.equal(s.coins, 151);
   assert.deepEqual([s.map, s.x, s.y], ['town', 19, 23]);
   assert.ok(s.party[0].hp > 0);
 });

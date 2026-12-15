@@ -9,7 +9,7 @@
 
   const world = World.makeWorld();
   const Saves = WK.createSaves({ storage: window.localStorage, claude: window.claude, now: () => Date.now(), timers: { set: (fn, ms) => setTimeout(fn, ms) } });
-  const S = { state: null, scene: 'title', pending: null, oldSave: false, winT: 0, time: 0, last: 0, errors: 0 };
+  const S = { state: null, scene: 'title', pending: null, oldSave: false, winT: 0, time: 0, last: 0, errors: 0, avgDt: 0, clockText: '' };
   const titleState = SaveFormat.freshState();
   titleState.map = 'town'; titleState.x = 21; titleState.y = 17;
 
@@ -212,7 +212,8 @@
     if (S.scene === 'world' && S.state) {
       if (!WK.Menu.isOpen() && !WK.Help.isOpen) Play.update(S.state, dt);
       WK.View.draw(Play.scene(S.state));
-      el.clock.textContent = World.clockLabel(S.state.clock);
+      const label = World.clockLabel(S.state.clock);
+      if (label !== S.clockText) { S.clockText = label; el.clock.textContent = label; }   // touch the page only on change
     } else if (S.scene === 'battle') {
       WK.Battle.draw(dt);
     } else {
@@ -221,8 +222,22 @@
     drawFades();
   }
 
+  /* Frame times from the browser wobble by a millisecond or two. Moving by the raw time makes the
+     scroll step 1 pixel, then 2, then 1, which reads as a stutter. So the time is averaged, and
+     when the average sits on a common screen rate, that exact rate is used for every frame. */
+  const RATES = [120, 90, 60, 48, 30];
+  function steadyDt(raw) {
+    S.avgDt = S.avgDt > 0 ? S.avgDt * 0.9 + raw * 0.1 : raw;
+    if (Math.abs(raw - S.avgDt) > S.avgDt * 0.5) return raw;   // a real hiccup: catch up honestly
+    for (let i = 0; i < RATES.length; i++) {
+      const tick = 1 / RATES[i];
+      if (Math.abs(S.avgDt - tick) < tick * 0.08) return tick;
+    }
+    return raw;
+  }
+
   function frame(now) {
-    const dt = Math.min(MAX_DT, Math.max(0, (now - S.last) / 1000));
+    const dt = steadyDt(Math.min(MAX_DT, Math.max(0, (now - S.last) / 1000)));
     S.last = now;
     try { step(dt); } catch (e) {
       S.errors += 1;

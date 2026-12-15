@@ -41,11 +41,19 @@
     UI.selectFirst(el.actions);
   }
 
+  /** What a move is for, shown under its name: the type for an attack, the job for the rest. */
+  function moveJob(mv) {
+    if (mv.kind === 'hit') return D.TYPES[mv.type].name;
+    if (mv.kind === 'heal') return 'Heal';
+    if (mv.kind === 'weaken') return 'Weaken';
+    return mv.stat === 'def' ? 'Guard up' : 'Power up';
+  }
+
   function moveButtons(m, res, back) {
     const foeType = sp(B.wild).type;
     return m.moves.map((id) => {
       const mv = D.MOVES[id], eff = mv.kind === 'hit' ? D.effectiveness(mv.type, foeType) : 1;
-      return { label: mv.name + (eff > 1 ? ' ▲' : eff < 1 ? ' ▼' : ''), sub: D.TYPES[mv.type].name, color: D.TYPES[mv.type].color, on: () => res({ type: 'move', move: id }) };
+      return { label: mv.name + (eff > 1 ? ' ▲' : eff < 1 ? ' ▼' : ''), sub: moveJob(mv), color: D.TYPES[mv.type].color, on: () => res({ type: 'move', move: id }) };
     }).concat([{ label: 'Back', back: true, wide: true, on: back }]);
   }
 

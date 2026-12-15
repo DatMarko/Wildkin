@@ -49,7 +49,7 @@ You need Node.js 20 or newer for the tests and checks only (not to play).
 
 ```
 npm install
-npm test          # 65 tests with Node's built-in test runner
+npm test          # 87 tests with Node's built-in test runner
 npm run lint      # ESLint, zero warnings allowed
 npm run check     # the Power of 10 rules check
 ```
@@ -60,7 +60,8 @@ The tests cover:
 - **Encounters:** every table sits on real map tiles, and time of day and story flags decide who is out.
 - **The world:** every map edge joins both ways, every door leads into its room and back out, and every person, trainer, sign, cache and note spot can be reached. The story gates open one field ability at a time, and the cave boulder puzzle can be solved. These tests found five map bugs in version 2 that the automated playthrough missed, all now fixed.
 - **The story and journal:** everyone who is out has something to say at every stage, every quest flag can actually be set by the game, every note has a real source, and the goal line moves on with the story.
-- **Saves:** round trip, damaged saves, version 1 saves, newer saves, and the account sync rules with a fake account.
+- **Growing up and fair fights:** every starter reaches its third form by levelling alone, evolving keeps level, moves and the share of HP, a knocked-out creature stays down, the first duels are winnable, later Teo duels lead with the counter type, trainers use forms that fit their level, and difficulty changes trainer levels and move choice.
+- **Saves:** round trip, damaged saves, version 1 saves, version 3 saves (a renamed creature carries over), and the account sync rules with a fake account.
 - **The writing:** the style guide's banned words and patterns, no dashes as punctuation, and dialog lines short enough for one box.
 
 The game was also played start to finish by an automated player, once with each of the three starters, with no errors.
@@ -116,12 +117,22 @@ The Power of 10 rules were written by Gerard Holzmann at NASA's Jet Propulsion L
 2. **Every loop has a fixed upper bound.** Met. `while` and `do...while` are banned, and the check fails on any `for` loop without a stop condition. `for...in` is banned too; loops over object keys use `Object.keys` with an index.
 3. **No dynamic memory allocation after start-up.** Adapted, and only partly met. JavaScript is garbage collected. The maps, the pre-drawn map images and the sprite sheets are built once at start-up, and map searches use fixed-size typed arrays. Honest caveat: some strings and small arrays are still created while playing.
 4. **No function longer than 60 lines.** Met. The check fails on any longer function, apart from the module wrappers that hold a whole file.
-5. **Assertions.** Adapted. Runtime checks use `check()` from `js/check.js`, concentrated where data enters a module: the rules engine, the world rules, saves and the browser entry points. Drawing code has few, because a wrong pixel is not a safety problem. The 65 tests carry the rest. `npm run check` prints the count per file.
+5. **Assertions.** Adapted. Runtime checks use `check()` from `js/check.js`, concentrated where data enters a module: the rules engine, the world rules, saves and the browser entry points. Drawing code has few, because a wrong pixel is not a safety problem. The tests carry the rest. `npm run check` prints the count per file.
 6. **Smallest possible scope.** Met. `var` is banned, `const` is required where possible, shadowing is banned, and nothing leaks into the page except the one `WK` namespace.
 7. **Check return values and parameters.** Adapted. Public functions validate their arguments with `check()`, the save loader never throws and validates every field, and storage or network failures are caught and reported.
 8. **Limit the preprocessor.** Adapted. There is no build step. The equivalent risk, code built from strings, is banned: no `eval`, no `new Function`, no string timers.
 9. **Restrict pointers.** Adapted. Nesting is limited to four levels and parameters to seven.
 10. **All warnings on, zero allowed.** Met. ESLint runs with its recommended rules plus the stricter ones above and `--max-warnings 0`.
+
+## What changed in version 3
+
+- **New creatures.** Twelve kinds, 23 forms, each based on a real animal that could plausibly have evolved in a world like this one: a pangolin, a sloth that grows moss, a newt, a glider, a case-building beetle and so on. Two legends come from local stories. CREATURES.md has a note on every line. Sprites are 64 by 64 pixels with a few colour ramps per line.
+- **Evolution.** Most kinds grow into a second or third form at set levels, with a short sequence in the battle screen. The new form keeps its level, moves and share of HP.
+- **Fairer fights.** Until you can catch a second creature, every trainer brings just one, at about your starter's level. Losing costs nothing: the team is healed at the last place you rested and the trainer waits for another try. Prof. Varga heals your team for free, Teo patches your team up before his duels, the whole team gets XP (half for those who did not fight, knocked out or not), and trainers say what types they use. Switching still uses your turn. Three tough trainers sit off the path for anyone who wants a harder fight, and the menu has an Easy, Normal or Hard setting.
+- **Moves with different jobs.** Each starter begins with an attack, a move that raises its guard and a move that weakens the foe, and the button shows each move's job. Against a foe with the type advantage, guarding or weakening first can win the fight. A new attack replaces your weakest attack and a new support move replaces the oldest support move, so creatures keep a mix.
+- **Clean wins.** Win a duel without any of your creatures being knocked out and the whole team gets bonus XP. Play stats counts them.
+- **A tested curve.** An automated player that never trains on purpose played the story 9 times, 3 with each starter, on Normal. It won every duel the story requires, never lost to Teo, and usually lost one or two creatures in his last duel. It still lost to a few of the wild story creatures at times, mostly when it walked in hurt. One run stalled because it used up its jars before catching a Sun creature, which the path needs.
+- **Smoother walking.** Walking used to move Ren 1 pixel on most frames and 2 on about one frame in five, which looked like a stutter. Now he moves exactly 1 pixel per frame at 60 Hz (2 when running), the frame time is smoothed, and the per-frame work makes about half as much garbage. Measured in a simulated browser at 390 by 844 on a 3x screen: frames with an uneven step went from 21.8% to 0%, and garbage per frame from about 6.1 KB to 2.0 KB. Walking is a little slower than before (60 pixels a second instead of 73), which is the classic speed.
 
 ## What changed in version 2
 
@@ -133,5 +144,5 @@ The Power of 10 rules were written by Gerard Holzmann at NASA's Jet Propulsion L
 ## Known limits
 
 - The game was play-tested by an automated player in a simulated browser. It has not been tested on every real phone and browser.
-- The later fights (Teo on Lantern Hill and the last creature) are tough if you only train one creature.
+- The difficulty curve was tested by an automated player that never trains on purpose. A person who plays very differently may find some fights easier or harder; Easy is there for that.
 - Account sync only works in the published Claude version.

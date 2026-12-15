@@ -36,7 +36,7 @@ function effectiveness(atk, def) {
   return (CHART[atk] && CHART[atk][def]) || 1;
 }
 
-// kind: 'hit' does damage, 'heal' restores HP, 'buff' raises a stat stage
+// kind: 'hit' does damage, 'heal' restores HP, 'buff' raises its own stat stage, 'weaken' lowers the other side's
 const MOVES = {
   nudge:    { name: 'Nudge',        type: 'plain', kind: 'hit',  power: 35, acc: 100 },
   pounce:   { name: 'Pounce',       type: 'plain', kind: 'hit',  power: 55, acc: 95 },
@@ -55,6 +55,11 @@ const MOVES = {
   gust:     { name: 'Gust',         type: 'gale',  kind: 'hit',  power: 42, acc: 100 },
   whirl:    { name: 'Whirl Slice',  type: 'gale',  kind: 'hit',  power: 68, acc: 92 },
   tailwind: { name: 'Tailwind',     type: 'gale',  kind: 'buff', stat: 'atk' },
+  curl:     { name: 'Curl Up',      type: 'plain', kind: 'buff', stat: 'def' },
+  hiss:     { name: 'Hiss',         type: 'plain', kind: 'weaken', stat: 'atk' },
+  cloak:    { name: 'Moss Cloak',   type: 'moss',  kind: 'buff', stat: 'def' },
+  spores:   { name: 'Spore Puff',   type: 'moss',  kind: 'weaken', stat: 'atk' },
+  flash:    { name: 'Warning Flash', type: 'brook', kind: 'weaken', stat: 'atk' },
   heatpress:  { name: 'Heat Press',   type: 'sun',   kind: 'hit',  power: 88, acc: 85 },
   burrvolley: { name: 'Burr Volley',  type: 'moss',  kind: 'hit',  power: 85, acc: 88 },
   riptide:    { name: 'Riptide',      type: 'brook', kind: 'hit',  power: 88, acc: 85 },
@@ -84,7 +89,7 @@ const SPECIES = [
       'Eats ants and beetles. Licks them up with a tongue longer than its body.',
       'Curls into a ball when picked up. Uncurls as soon as you put it somewhere warm.',
       'Will not cross wet grass if it can walk round it.'],
-    moves: ['nudge', 'flick'], learn: L_PANGO },
+    moves: ['nudge', 'flick', 'curl', 'hiss'], learn: L_PANGO },
   { id: 'cindrel', name: 'Cindrel', type: 'sun', stage: 2, evo: ['kilnback', 26], hp: 58, atk: 72, def: 56, spd: 74, rate: 0.35,
     blurb: 'Longer and quicker than an Embit, with digging claws and a tail it uses to climb.',
     origin: 'An Embit that grew. The broth sped up a change dust pangolins go through over years.',
@@ -106,7 +111,7 @@ const SPECIES = [
       'Hangs by its claws to sleep. On the ground it drags itself along, very slowly.',
       'Eats leaves, and licks the dew off its own fur in the morning.',
       'Common on lawns and under hedges. Damp corners are best.'],
-    moves: ['nudge', 'leaf'], learn: L_SLOTH },
+    moves: ['nudge', 'leaf', 'cloak', 'spores'], learn: L_SLOTH },
   { id: 'lichenclaw', name: 'Lichenclaw', type: 'moss', stage: 2, evo: ['mossmantle', 26], hp: 66, atk: 62, def: 68, spd: 54, rate: 0.35,
     blurb: 'A grown moss sloth. Lichen has joined the moss, and the claws are as long as a hand.',
     origin: 'A Mossling that grew. Its fur now holds a whole small garden.',
@@ -128,7 +133,7 @@ const SPECIES = [
       'Eats water fleas and midge larvae. Snaps at anything that moves near its nose.',
       'Can grow back a lost toe in a few days. Most newts can, only slower.',
       'Lives in reeds and shallows. Avoids fast water.'],
-    moves: ['nudge', 'splash'], learn: L_NEWT },
+    moves: ['nudge', 'splash', 'mist', 'flash'], learn: L_NEWT },
   { id: 'fennewt', name: 'Fennewt', type: 'brook', stage: 2, evo: ['mirecrest', 26], hp: 64, atk: 64, def: 58, spd: 70, rate: 0.35,
     blurb: 'A young reed newt on four strong legs. Its gills have shrunk to small frills, and its belly has turned orange.',
     origin: 'A Frillet that changed. Reed newts leave the water at this stage, so it walks the banks.',
@@ -333,7 +338,7 @@ const WORLD = {
   starters: ['embit', 'mossling', 'frillet'],
   starterLevel: 5,
   startJars: 5, startCoins: 100, startBuns: 2,
-  finaleSpecies: 'lumoth', finaleLevel: 24,
+  finaleSpecies: 'lumoth', finaleLevel: 21,
   maxParty: 6, maxLevel: 50,
   rest: { map: 'dorm', x: 2, y: 3, dir: 0 },
 };

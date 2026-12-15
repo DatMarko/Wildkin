@@ -71,14 +71,33 @@
   }
 
   /** The moves a species knows at a level: its first moves plus what it learned, last four kept. */
+  /** Add a move to a full or partial list. A new attack replaces the weakest attack; a new support move
+      (guard, weaken, heal) replaces the oldest support move, so a creature keeps moves that do different jobs.
+      Returns the move it forgot, or null. */
+  function takeMove(moves, id) {
+    check(Array.isArray(moves) && D.MOVES[id] !== undefined, 'takeMove needs a move list and a real move');
+    if (moves.includes(id)) return null;
+    if (moves.length < MAX_MOVES) { moves.push(id); return null; }
+    const hit = (m) => D.MOVES[m].kind === 'hit';
+    let slot = -1;
+    for (let k = 0; k < moves.length; k++) {
+      if (hit(moves[k]) !== hit(id)) continue;
+      if (slot < 0 || (hit(id) && D.MOVES[moves[k]].power < D.MOVES[moves[slot]].power)) slot = k;
+    }
+    if (slot < 0) slot = 0;
+    const old = moves[slot];
+    moves[slot] = id;
+    return old;
+  }
+
   function movesAt(id, lv) {
     const sp = species(id);
-    const moves = sp.moves.slice();
+    const moves = sp.moves.slice(0, MAX_MOVES);
     for (let i = 0; i < sp.learn.length; i++) {
       const [at, mv] = sp.learn[i];
-      if (lv >= at && !moves.includes(mv)) moves.push(mv);
+      if (lv >= at) takeMove(moves, mv);
     }
-    return moves.slice(-MAX_MOVES);
+    return moves;
   }
 
   function makeMon(id, lv, uid) {
@@ -134,6 +153,14 @@
     return gained;
   }
 
+  /** Lower a battle stage. Returns false when it is already at the bottom. */
+  function lowerStage(stages, key) {
+    check(isObject(stages) && (key === 'atk' || key === 'def'), 'bad stage key');
+    if (stages[key] <= -MAX_STAGE) return false;
+    stages[key] -= 1;
+    return true;
+  }
+
   /** Raise a battle stage. Returns false when it is already at the top. */
   function raiseStage(stages, key) {
     check(isObject(stages) && (key === 'atk' || key === 'def'), 'bad stage key');
@@ -181,7 +208,7 @@
     const healMove = wild.moves.find((id) => D.MOVES[id].kind === 'heal');
     if (low && healMove && rng() < 0.45) return healMove;
     const st = stages || { atk: 0, def: 0 };
-    const buffs = wild.moves.filter((id) => D.MOVES[id].kind === 'buff' && st[D.MOVES[id].stat] < MAX_STAGE);
+    const buffs = wild.moves.filter((id) => (D.MOVES[id].kind === 'buff' && st[D.MOVES[id].stat] < MAX_STAGE) || D.MOVES[id].kind === 'weaken');
     if (buffs.length && rng() < 0.15) return buffs[Math.floor(rng() * buffs.length)];
     const hits = wild.moves.filter((id) => D.MOVES[id].kind === 'hit');
     if (!hits.length) return wild.moves[0];
@@ -206,18 +233,7 @@
     for (let i = 0; i < sp.learn.length; i++) {
       const [at, id] = sp.learn[i];
       if (at !== m.lv || m.moves.includes(id)) continue;
-      if (m.moves.length < MAX_MOVES) {
-        m.moves.push(id);
-        events.push({ type: 'learn', move: id, forgot: null });
-        continue;
-      }
-      let weakest = 0;
-      for (let k = 1; k < m.moves.length; k++) {
-        if ((D.MOVES[m.moves[k]].power || 0) < (D.MOVES[m.moves[weakest]].power || 0)) weakest = k;
-      }
-      const old = m.moves[weakest];
-      m.moves[weakest] = id;
-      events.push({ type: 'learn', move: id, forgot: old });
+      events.push({ type: 'learn', move: id, forgot: takeMove(m.moves, id) });
     }
   }
 
@@ -234,7 +250,7 @@
       const before = maxHp(m);
       m.xp -= need;
       m.lv += 1;
-      m.hp = Math.min(maxHp(m), m.hp + (maxHp(m) - before));
+      if (m.hp > 0) m.hp = Math.min(maxHp(m), m.hp + (maxHp(m) - before)); // a fainted creature stays down
       events.push({ type: 'level', lv: m.lv });
       learnOnLevel(m, events);
     }
@@ -263,6 +279,14 @@
   function shareXp(gain) {
     check(isInt(gain) && gain >= 0, 'xp gain must be a whole number');
     return gain > 0 ? Math.max(1, Math.floor(gain / 2)) : 0;
+  }
+
+  /** Bonus XP for each creature when Ren wins a duel without any of his team being knocked out. */
+  function cleanBonus(foes) {
+    check(Array.isArray(foes) && foes.length > 0, 'cleanBonus needs the beaten team');
+    let sum = 0;
+    for (let i = 0; i < foes.length; i++) { checkMon(foes[i]); sum += foes[i].lv; }
+    return sum * 3;
   }
 
   /* ---------- difficulty ---------- */
@@ -322,7 +346,7 @@
   return {
     MAX_STAGE, MAX_MOVES, ENCOUNTER_CHANCE,
     clamp, makeRng, species, stat, maxHp, xpNeed, movesAt, makeMon,
-    stageMul, damage, hurt, heal, raiseStage, catchChance, rollCatch, runChance, playerFirst, foeChoice,
+    stageMul, damage, hurt, heal, raiseStage, lowerStage, takeMove, cleanBonus, catchChance, rollCatch, runChance, playerFirst, foeChoice,
     xpGain, addXp, evoReady, evolve, shareXp, DIFFICULTY, difficulty, trainerLevel, pickIndex, zoneRows, pickEncounter, encounterCheck,
   };
 }));

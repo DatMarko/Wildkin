@@ -31,6 +31,14 @@
     if (other === 'foe' && B.opts.unfaintable && d.hp === 1) await UI.msg(C.sp(d).name + ' is worn out, but it won\'t go down. It might fit in a jar now.', 1600);
   }
 
+  async function doWeaken(side, mv, label) {
+    const B = C.B, other = side === 'me' ? 'foe' : 'me', c = C.center(other);
+    if (!Rules.lowerStage(B.st[other], mv.stat)) { await UI.msg(C.nameOf(other) + '\'s ' + label + ' won\'t go any lower.', 1000); return; }
+    Scene.burst(c[0], c[1], D.TYPES[mv.type].color, 12, 90, 60);
+    WK.Sound.play('weak');
+    await UI.msg(C.nameOf(other) + '\'s ' + label + ' fell!', 900);
+  }
+
   async function doSupport(side, a, mv) {
     const B = C.B, c = C.center(side);
     if (mv.kind === 'heal') {
@@ -41,6 +49,7 @@
       return;
     }
     const label = mv.stat === 'atk' ? 'power' : 'guard';
+    if (mv.kind === 'weaken') { await doWeaken(side, mv, label); return; }
     if (!Rules.raiseStage(B.st[side], mv.stat)) { await UI.msg(C.nameOf(side) + '\'s ' + label + ' won\'t go any higher.', 1000); return; }
     Scene.burst(c[0], c[1], D.TYPES[mv.type].color, 14, 100, -160);
     WK.Sound.play('buff');
@@ -67,13 +76,12 @@
     }
   }
 
-  /** Whoever fought gets the full XP. The rest of the team, if awake, gets half and is told in one line. */
+  /** Whoever fought gets the full XP. The rest of the team, knocked out or not, gets half and is told in one line. */
   async function grantXp() {
     const B = C.B, G = C.G, gain = Math.round(Rules.xpGain(B.wild) * (B.trainer ? 1.5 : 1)), half = Rules.shareXp(gain);
     const benched = [];
     for (let i = 0; i < G.party.length; i++) {
       const m = G.party[i];
-      if (m.hp <= 0) continue;
       const fought = B.joined.has(m.uid), events = Rules.addXp(m, fought ? gain : half);
       if (!fought) { benched.push(m); if (!events.length) continue; }
       else await UI.msg(C.sp(m).name + ' gained ' + gain + ' XP.', 900);
@@ -81,6 +89,18 @@
       await showXpEvents(m, events);
     }
     if (benched.length) await UI.msg('The rest of the team watched and gained ' + half + ' XP each.', 900);
+  }
+
+  /** A duel won with nobody on Ren's team knocked out: bonus XP for everyone, counted in Play stats. */
+  async function cleanWin() {
+    const B = C.B, G = C.G, bonus = Rules.cleanBonus(B.foes);
+    B.clean = true;
+    await UI.msg('Clean win! Nobody on Ren\'s team went down. Everyone gets ' + bonus + ' bonus XP.', 1400);
+    for (let i = 0; i < G.party.length; i++) {
+      const events = Rules.addXp(G.party[i], bonus);
+      C.refreshBoxes();
+      await showXpEvents(G.party[i], events);
+    }
   }
 
   async function faintAnim(side) {
@@ -96,11 +116,12 @@
       await faintAnim('foe');
       await UI.msg(C.nameOf('foe') + ' is out of the fight.', 900);
       await grantXp();
-      if (B.foeIdx + 1 >= B.foes.length) return 'won';
+      if (B.foeIdx + 1 >= B.foes.length) { if (B.trainer && B.downs === 0) await cleanWin(); return 'won'; }
       await nextFoe();
       return null;
     }
     if (C.myMon().hp > 0) return null;
+    B.downs += 1;
     await faintAnim('me');
     await UI.msg(C.sp(C.myMon()).name + ' can\'t go on!', 1000);
     if (!G.party.some((p) => p.hp > 0)) {

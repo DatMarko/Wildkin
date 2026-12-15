@@ -20,19 +20,26 @@
     cave: { sky: ['#2a2420', '#3a3028', '#4a3e34'], far: '#5a4a3e', farD: '#40342a', ground: '#786858', pad: '#5a4c40', kind: 'cliffs' },
     room: { sky: ['#d8c8a8', '#e8d8b8', '#e8d8b8'], far: '#b89868', farD: '#987848', ground: '#c8a878', pad: '#a88858', kind: 'room' },
   };
-  const S = { pos: { foe: { x: 0, y: 0, s: 56 }, me: { x: 0, y: 0, s: 64 } }, AH: 100 };
+  const S = { pos: { foe: { x: 0, y: 0, s: 56, src: 56 }, me: { x: 0, y: 0, s: 64, src: 64 } }, AH: 100 };
+  const FLIP = Object.freeze({ flip: true }), NOFLIP = Object.freeze({ flip: false });
 
   /* Creatures are painted at their real pixel size (64 when there is room, 48 on a short
-     screen), never stretched, so every pixel of the sprite is one pixel of the buffer. */
+     screen). On a tall phone screen there is room for twice that, so the sprite is doubled:
+     a whole-number zoom, so each sprite pixel stays a clean square. */
   const fit = (room) => (room >= 64 ? 64 : 48);
+  const zoom = (room) => (room >= 128 ? 2 : 1);
 
   /** Place the two creatures in the space above the battle panel. */
   function layout(panelCss) {
     const AH = Math.max(80, Math.floor(V.bh - WK.Render.cssToBuf(panelCss || 150)));
     S.AH = AH;
-    const s = fit(Math.min(V.bw * 0.3, AH * 0.62));
-    S.pos.foe.s = s; S.pos.foe.x = Math.round(V.bw * 0.7); S.pos.foe.y = Math.max(s + 2, Math.round(AH * 0.52));
-    S.pos.me.s = fit(AH - 10); S.pos.me.x = Math.round(V.bw * 0.27); S.pos.me.y = AH - 6;
+    const foeRoom = Math.min(V.bw * 0.45, AH * 0.45), meRoom = Math.min(V.bw * 0.47, AH * 0.5);
+    const f = S.pos.foe, me = S.pos.me;
+    // src: the sprite's own pixel size. s: how big it is drawn, a whole multiple of src.
+    f.src = zoom(foeRoom) > 1 ? 64 : fit(Math.min(V.bw * 0.3, AH * 0.62)); f.s = f.src * zoom(foeRoom);
+    f.x = Math.round(V.bw * 0.7); f.y = Math.max(f.s + 2, Math.round(AH * 0.52));
+    me.src = zoom(meRoom) > 1 ? 64 : fit(AH - 10); me.s = me.src * zoom(meRoom);
+    me.x = Math.round(V.bw * 0.27); me.y = AH - 6;
   }
 
   function bgFor(zone) {
@@ -88,7 +95,7 @@
   function drawSide(b, side, mon, a, dt) {
     const P = S.pos[side];
     if (!mon || a.a <= 0.01 || a.s <= 0.01) return;
-    const img = Spr.creature(mon.id, P.s, { flip: side === 'foe' });
+    const img = Spr.creature(mon.id, P.src, side === 'foe' ? FLIP : NOFLIP);
     const w = Math.max(1, Math.round(P.s * a.s)), bob = side === 'me' ? 0 : Math.round(Math.sin(V.time * 2.5));
     b.globalAlpha = a.a * (a.flash > 0 && Math.floor(a.flash * 12) % 2 === 0 ? 0.25 : 1);
     b.drawImage(img, Math.round(P.x + a.x - w / 2), Math.round(P.y + a.y - w * 0.92 + bob), w, w);

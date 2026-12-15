@@ -109,7 +109,7 @@
   function newBattle(G, foes, opts) {
     return {
       foes, foeIdx: 0, wild: foes[0], trainer: opts.trainer || null, zone: opts.zone || 'meadow', opts,
-      meIdx: G.party.findIndex((p) => p.hp > 0), runs: 0, caught: null, isNew: false, swappedByFaint: false,
+      meIdx: G.party.findIndex((p) => p.hp > 0), runs: 0, caught: null, isNew: false, swappedByFaint: false, downs: 0, clean: false,
       st: { me: { atk: 0, def: 0 }, foe: { atk: 0, def: 0 } }, jar: { on: false, x: 0, y: 0, glow: 1 }, joined: new Set(),
       anim: { foe: { x: 0, y: 0, a: 1, s: 1, flash: 0 }, me: { x: 0, y: 0, a: 1, s: 0, flash: 0 } },
     };
@@ -148,7 +148,7 @@
     await animate(0.4, (k) => { fx.fade = k; });
     UI.show(el.battle, false);
     el.actions.innerHTML = '';
-    const out = { result, caught: C.B.caught, isNew: C.B.isNew };
+    const out = { result, caught: C.B.caught, isNew: C.B.isNew, clean: C.B.clean };
     C.B = null;
     return out;
   }

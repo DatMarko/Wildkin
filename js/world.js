@@ -84,15 +84,14 @@
     const m = mapOf(world, id), t = baseTile(m, x, y);
     if (t === 'o') return boulderAt(m, state, x, y) >= 0 ? 'o' : floorOf(m);
     if (boulderAt(m, state, x, y) >= 0) return 'o';
-    const key = id + ':' + x + ',' + y;
-    if (t === 'u') return state.cleared.has(key) ? 'r' : 'u';
-    const types = Object.keys(D.ABILITIES);
-    for (let i = 0; i < types.length; i++) {
-      const a = D.ABILITIES[types[i]];
-      if (a.tile === t && t !== 's' && state.cleared.has(key)) return a.into;
-    }
+    if (t === 'u') return state.cleared.has(id + ':' + x + ',' + y) ? 'r' : 'u';
+    const into = CLEARS_TO[t];
+    if (into !== undefined && t !== 's' && state.cleared.has(id + ':' + x + ',' + y)) return into;
     return t;
   }
+  /* Obstacle tile -> what it becomes once cleared. Built once, since tileAt runs every frame. */
+  const CLEARS_TO = {};
+  Object.keys(D.ABILITIES).forEach((k) => { CLEARS_TO[D.ABILITIES[k].tile] = D.ABILITIES[k].into; });
 
   function floorOf(m) { return m.id === 'cave' ? 'r' : '%'; }
 
@@ -232,7 +231,8 @@
   }
 
   /** How dark and how warm the world looks: dark 0 (noon) to 0.62 (deep night). */
-  function lighting(clock) {
+  /** How dark and how warm the light is. out: an object to fill instead of making a new one. */
+  function lighting(clock, out) {
     check(inRange(clock, 0, D.DAY_MINUTES), 'clock out of range');
     const h = clock / 60;
     let dark;
@@ -244,7 +244,9 @@
     let warm = 0;
     if (h >= 16.5 && h < 21) warm = 0.22 * Math.sin(Math.PI * (h - 16.5) / 4.5);
     else if (h >= 5 && h < 8) warm = 0.12 * Math.sin(Math.PI * (h - 5) / 3);
-    return { dark, warm };
+    if (!out) return { dark, warm };
+    out.dark = dark; out.warm = warm;
+    return out;
   }
 
   /* ---------- people ---------- */
@@ -281,13 +283,10 @@
     state.rest = { map: id, x, y, dir };
   }
 
-  /** After losing a battle: the team is healed and Ren is back at the last place he rested. Half his coins are gone. */
+  /** After losing a battle: the team is healed and Ren is back at the last place he rested. Nothing else is lost. */
   function blackout(state) {
     restTeam(state);
-    const lost = Math.floor(state.coins / 2);
-    state.coins -= lost;
     state.map = state.rest.map; state.x = state.rest.x; state.y = state.rest.y; state.dir = state.rest.dir;
-    return lost;
   }
 
   /** Sleeping until a chosen part of the day. Returns the new clock. */
